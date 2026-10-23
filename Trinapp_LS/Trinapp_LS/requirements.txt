@@ -1,0 +1,7 @@
+streamlit==1.65.0
+streamlit-calendar==1.4.0
+tzdata>=2024.1
+# Versions compatibles avec le contrôle d’application Windows testé sur ce PC.
+pyarrow==18.1.0; python_version == "3.12" and sys_platform == "win32"
+pandas==2.2.3; python_version == "3.12" and sys_platform == "win32"
+plotly==7.1.0
