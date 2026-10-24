@@ -10,7 +10,7 @@ SETTINGS_PAGE = "pages/5_Settings.py"
 NAV = [
     ("Home", "app.py"),
     ("Calendar", CALENDAR_PAGE),
-    ("Files", "pages/2_Files.py"),
+    ("Folder", "pages/2_Folder.py"),
     ("Grades", "pages/3_Grades.py"),
     ("About Trinational Mechatronics", "pages/5_About_Trinational_Mecatronics.py"),
     ("Settings", SETTINGS_PAGE),
