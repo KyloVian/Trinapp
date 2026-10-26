@@ -1,3 +1,5 @@
+"""Shared navigation and Streamlit page setup helpers."""
+
 from pathlib import Path
 
 import streamlit as st
@@ -18,10 +20,12 @@ NAV = [
 
 
 def page_exists(page):
+    """Return whether a page file exists relative to the application root."""
     return (ROOT / page).is_file()
 
 
 def setup(title):
+    """Configure the page and render links to the pages available in this build."""
     st.set_page_config(page_title=title, layout="wide")
     with st.sidebar:
         st.title("Menu")

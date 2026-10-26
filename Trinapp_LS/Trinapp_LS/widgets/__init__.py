@@ -47,6 +47,7 @@ def render_layout(layout):
 
 
 def render_card(name):
+    """Load one widget module and render it inside a standard Home card."""
     try:
         # Imported on every run so that edits to a widget file show up without restarting the app.
         module = importlib.import_module(f"{__name__}.{name}")

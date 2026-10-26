@@ -1,3 +1,5 @@
+"""Streamlit page for personal notes, academic progress, grades, and study hours."""
+
 import streamlit as st
 import plotly.express as px
 import plotly.graph_objects as go
@@ -6,7 +8,7 @@ from datetime import date, timedelta
 from utils import setup
 
 setup("Notes et Statistiques")
-# Initialisation locale : aucun changement aux fichiers communs de Trinapp LS.
+# Keep this page's state local; it does not modify shared Trinapp LS files.
 st.session_state.setdefault("notes", [])
 st.session_state.setdefault("grades", [])
 st.session_state.setdefault("stats_config", {})
@@ -22,10 +24,12 @@ with tab_notes:
 
     # ── helpers ──────────────────────────────────────────────
     def next_note_id():
+        """Return the next integer ID after the highest existing note ID."""
         notes = st.session_state.notes
         return max((n["id"] for n in notes), default=0) + 1
 
     def save_current_note():
+        """Create the current note or update the note currently being edited."""
         nid = st.session_state.get("editing_note_id")
         title = st.session_state.get("note_editor_title", "").strip()
         body = st.session_state.get("note_editor_body", "")
@@ -50,6 +54,7 @@ with tab_notes:
                     break
 
     def load_note(nid):
+        """Load a note's fields into the editor widgets."""
         st.session_state.editing_note_id = nid
         for n in st.session_state.notes:
             if n["id"] == nid:
@@ -59,6 +64,7 @@ with tab_notes:
                 return
 
     def delete_note(nid):
+        """Remove a note and clear the editor if that note was selected."""
         st.session_state.notes = [n for n in st.session_state.notes if n["id"] != nid]
         if st.session_state.get("editing_note_id") == nid:
             st.session_state.pop("editing_note_id", None)
@@ -67,6 +73,7 @@ with tab_notes:
             st.session_state.pop("note_editor_tags", None)
 
     def new_note():
+        """Reset the editor to a blank note."""
         st.session_state.editing_note_id = None
         st.session_state.note_editor_title = ""
         st.session_state.note_editor_body = ""
@@ -185,6 +192,7 @@ with tab_stats:
             st.rerun()
 
     def pct(start, end):
+        """Return elapsed date-range progress as an integer percentage."""
         today = date.today()
         total = (end - start).days
         if total <= 0:
@@ -193,6 +201,7 @@ with tab_stats:
         return round(elapsed / total * 100)
 
     def progress_bar(label, value):
+        """Render a labeled percentage and its corresponding progress bar."""
         st.write(f"**{label}** — {value} %")
         st.progress(value / 100)
 
@@ -246,7 +255,7 @@ with tab_stats:
             converted = round(obtained / maximum * target_max, 2)
             st.success(f"{raw_input.strip()}  →  **{converted} / {target_max:.1f}**")
 
-            # Offer to add directly to grade list
+            # Let the user add the converted result directly to the grade list.
             with st.form("converter_add_form", clear_on_submit=True):
                 ca1, ca2, ca3 = st.columns([3, 1, 1])
                 add_course = ca1.text_input("Cours (optionnel)", placeholder="Nom du cours")
@@ -307,6 +316,7 @@ with tab_stats:
         df_g = pd.DataFrame(grades)
 
         def weighted_avg(df):
+            """Calculate the mean grade after applying each course's weight."""
             total_w = df["weight"].sum()
             return round((df["grade"] * df["weight"]).sum() / total_w, 2) if total_w else 0
 
@@ -331,7 +341,7 @@ with tab_stats:
 
         chart_col1, chart_col2 = st.columns(2)
 
-        # Bar chart — grade per course
+        # Compare individual course grades and highlight the passing threshold.
         with chart_col1:
             df_g_sorted = df_g.sort_values("grade", ascending=False)
             df_g_sorted["statut"] = df_g_sorted["grade"].apply(
@@ -352,11 +362,11 @@ with tab_stats:
                                   plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)")
             st.plotly_chart(fig_bar, use_container_width=True)
 
-        # Radar chart — grade per course
+        # Compare course grades on a radar chart.
         with chart_col2:
             courses = df_g["course"].tolist()
             values  = df_g["grade"].tolist()
-            # Close the polygon
+            # Repeat the first point to close the radar chart polygon.
             courses_closed = courses + [courses[0]]
             values_closed  = values  + [values[0]]
 
@@ -369,7 +379,7 @@ with tab_stats:
                 line_color="#4CAF50",
                 fillcolor="rgba(76,175,80,0.2)",
             ))
-            # Threshold ring
+            # Add a reference ring for the passing threshold.
             fig_radar.add_trace(go.Scatterpolar(
                 r=[PASS_THRESHOLD] * len(courses_closed),
                 theta=courses_closed,
@@ -395,6 +405,7 @@ with tab_stats:
 
     events = st.session_state.events
     events_with_time = []
+    # Accept both the page's legacy fields and the calendar's shared event format.
     for event in events:
         if event.get("Heure"):
             events_with_time.append(event)

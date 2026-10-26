@@ -1,3 +1,5 @@
+"""Shared file browser for class, semester, subject, and course-material folders."""
+
 import json
 import os
 from datetime import datetime
@@ -45,10 +47,12 @@ def ensure_structure():
 
 
 def list_dirs(path):
+    """Return visible child directories, excluding hidden metadata folders."""
     return [p.name for p in path.iterdir() if p.is_dir() and not p.name.startswith(".")]
 
 
 def read_meta(folder):
+    """Read uploader metadata, returning an empty mapping if it is absent or invalid."""
     path = folder / META_FILE
     if path.exists():
         try:
@@ -59,6 +63,7 @@ def read_meta(folder):
 
 
 def write_meta(folder, meta):
+    """Persist the uploader metadata for the files in a folder."""
     (folder / META_FILE).write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
@@ -69,6 +74,7 @@ def clean_name(name):
 
 
 def go(path):
+    """Navigate to a folder path and rerun the Streamlit page."""
     st.session_state.path = path
     st.rerun()
 
@@ -85,14 +91,14 @@ current = ROOT.joinpath(*path)
 if not current.is_dir():  # folder removed or renamed outside the app
     go([])
 
-# Breadcrumb: click a part to jump back to it
+# Breadcrumb navigation lets users jump back to any ancestor folder.
 crumbs = [ROOT_NAME] + path
 cols = st.columns(len(crumbs) + 1, gap="small")
 for i, label in enumerate(crumbs):
     if cols[i].button(label, key=f"crumb_{i}", type="tertiary"):
         go(path[:i])
 
-# Folders
+# Show the class list at the root; show the current folder's children elsewhere.
 if not path:
     folders = list(reversed(CLASSES))  # newest class first
     folders += sorted(set(list_dirs(current)) - set(CLASSES))
@@ -114,7 +120,7 @@ with st.popover("New folder"):
         st.rerun()
 
 # --------------------------------------------------------------------------
-# Files (not at the root, which only holds the classes)
+# The root contains classes only, so file listings start one level below it.
 # --------------------------------------------------------------------------
 
 if not path:
@@ -148,7 +154,7 @@ for f in files:
 st.divider()
 st.subheader("Add files")
 
-# Replace with the logged-in user once accounts are in place
+# Replace this temporary uploader name with the authenticated account when available.
 username = st.text_input("Your name or e-mail", value=st.session_state.get("user_email", ""))
 uploads = st.file_uploader("Files", accept_multiple_files=True, label_visibility="collapsed")
 

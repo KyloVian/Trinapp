@@ -1,4 +1,8 @@
-"""Bloc Calendar (3.2) : respecte le contrat events/calendar_focus du README Trinapp LS."""
+"""Calendar page and reusable FullCalendar component for Trinapp LS.
+
+The component keeps its editable state in Streamlit's session state and can
+optionally synchronize changes through callbacks supplied by the host app.
+"""
 
 from copy import deepcopy
 from datetime import datetime, time, timedelta
@@ -10,18 +14,18 @@ import logging
 import streamlit as st
 from streamlit_calendar import calendar
 
-FUSEAU = ZoneInfo("Europe/Paris")  # Fuseau utilisé pour les dates reçues en UTC.
+FUSEAU = ZoneInfo("Europe/Paris")  # Convert incoming UTC dates to the local calendar time zone.
 STYLE = (Path(__file__).resolve().parent.parent / "assets" / "calendar.css").read_text(encoding="utf-8")
 
 
 def lire_date(valeur):
-    """Convertit une date ISO en heure de Paris, sans modifier les dates seules."""
+    """Convert an ISO date or timestamp to Paris time, preserving date-only values."""
     date = datetime.fromisoformat(valeur.replace("Z", "+00:00"))
     return date.astimezone(FUSEAU).replace(tzinfo=None) if date.tzinfo else date
 
 
 def construire_evenement(original, titre, debut, fin, journee, couleur, description):
-    """Valide les champs et prépare un événement FullCalendar (fin exclusive)."""
+    """Validate event fields and prepare a FullCalendar event with an exclusive end."""
     if not titre.strip():
         raise ValueError("Donnez un titre à votre événement.")
     if fin <= debut:
@@ -39,24 +43,30 @@ def construire_evenement(original, titre, debut, fin, journee, couleur, descript
 
 def afficher_calendrier(evenements=None, sauvegarder=None, utilisateur_id="session", cle="agenda",
                        focus_evenement=None, synchroniser=False, lecture_seule=False):
-    """Affiche l’agenda et renvoie une copie des événements de cet utilisateur.
+    """Render the calendar and return a copy of this user's events.
 
-    evenements : liste initiale FullCalendar, chargée au premier appel.
-    sauvegarder : fonction facultative recevant la nouvelle liste après chaque changement.
-    utilisateur_id : identifiant fourni par la connexion du projet (aucune authentification ici).
-    cle : nom unique si plusieurs agendas figurent dans la même application.
-    focus_evenement : identifiant à ouvrir depuis une autre page, comme Home.
-    synchroniser : recharge la liste partagée si un autre bloc l’a modifiée.
+    Args:
+        evenements: Initial FullCalendar events, loaded on the first call.
+        sauvegarder: Optional callback that receives the updated list after a change.
+        utilisateur_id: User identifier provided by the host app; this component
+            does not implement authentication.
+        cle: Unique key when multiple calendars are displayed in one app.
+        focus_evenement: Event identifier to open when navigating from another page.
+        synchroniser: Reload shared events when another component has changed them.
+        lecture_seule: Disable editing controls and show event details only.
     """
-    prefixe = f"calendrier:{cle!r}:{utilisateur_id!r}"  # Isole les données et les champs.
+    # Give each calendar/user pair independent state and widget keys.
+    prefixe = f"calendrier:{cle!r}:{utilisateur_id!r}"
     etat = st.session_state.setdefault(prefixe, {
         "evenements": deepcopy(evenements or []), "revision": 0, "vue": {},
     })
+    # Discard stale drafts when this calendar receives newer shared data.
     if synchroniser and evenements is not None and etat["evenements"] != evenements:
         etat["evenements"] = deepcopy(evenements)
         etat.pop("brouillon", None)
         etat.pop("confirmer_suppression", None)
         etat["revision"] += 1
+    # Open an event in the day view when another page requests focus.
     if focus_evenement is not None:
         cible = next((e for e in etat["evenements"] if str(e["id"]) == str(focus_evenement)), None)
         if cible:
@@ -67,30 +77,34 @@ def afficher_calendrier(evenements=None, sauvegarder=None, utilisateur_id="sessi
             st.warning("Cet événement n’est plus disponible dans le calendrier.")
 
     def fermer():
-        etat.pop("brouillon", None)  # Ferme aussi le formulaire avec Échap ou la croix.
+        # Also close the form when it is dismissed with Escape or the close button.
+        etat.pop("brouillon", None)
         etat.pop("confirmer_suppression", None)
-        etat["revision"] += 1  # Permet de cliquer à nouveau sur le même créneau.
+        etat["revision"] += 1  # Allow the same calendar slot to be selected again.
 
     def enregistrer(liste):
+        """Persist changes first, then update the local session state."""
         try:
             if sauvegarder is not None:
-                sauvegarder(deepcopy(liste))  # La base de données appartient au projet hôte.
+                sauvegarder(deepcopy(liste))  # The host app owns the underlying storage.
         except Exception:
             logging.getLogger(__name__).exception("Échec de sauvegarde du calendrier")
             st.error("L’enregistrement a échoué. Vos modifications n’ont pas été appliquées.")
             return False
-        etat["evenements"] = liste  # Ne modifie la session qu’après une sauvegarde réussie.
+        etat["evenements"] = liste  # Update the session only after persistence succeeds.
         return True
 
     @st.dialog("Événement", width="large", on_dismiss=fermer)
     def editer():
+        """Show the selected event form or its read-only details."""
         e = etat["brouillon"]
         debut = lire_date(e["start"])
         journee_initiale = e.get("allDay", False)
         duree = timedelta(days=1) if journee_initiale else timedelta(hours=1)
         fin = lire_date(e["end"]) if e.get("end") else debut + duree
         dernier_jour = (fin - timedelta(days=1)).date() if journee_initiale else fin.date()
-        champs = f"{prefixe}:formulaire:{etat['revision']}"  # Évite les anciennes valeurs des champs.
+        # A new revision prevents Streamlit from reusing stale widget values.
+        champs = f"{prefixe}:formulaire:{etat['revision']}"
         if lecture_seule:
             st.subheader(e.get("title", "Événement"))
             st.write("Journée entière" if journee_initiale else f"{debut:%d/%m/%Y %H:%M} – {fin:%d/%m/%Y %H:%M}")
@@ -106,7 +120,7 @@ def afficher_calendrier(evenements=None, sauvegarder=None, utilisateur_id="sessi
         gauche, droite = st.columns(2)
         date_debut = gauche.date_input("Date de début", value=debut.date(), format="DD/MM/YYYY", key=f"{champs}:date_debut")
         date_fin = droite.date_input("Date de fin", value=dernier_jour, format="DD/MM/YYYY", key=f"{champs}:date_fin")
-        if not journee:  # Les heures disparaissent immédiatement pour une journée entière.
+        if not journee:  # Hide time inputs for all-day events.
             heure_debut = gauche.time_input("Heure de début", value=time(9) if journee_initiale else debut.time(), step=900, key=f"{champs}:heure_debut")
             heure_fin = droite.time_input("Heure de fin", value=time(10) if journee_initiale else fin.time(), step=900, key=f"{champs}:heure_fin")
         else:
@@ -131,7 +145,7 @@ def afficher_calendrier(evenements=None, sauvegarder=None, utilisateur_id="sessi
                 liste = [item for item in etat["evenements"] if item["id"] != nouveau["id"]] + [nouveau]
                 if enregistrer(liste):
                     fermer()
-                    st.rerun()  # Ferme la fenêtre et actualise l’agenda.
+                    st.rerun()  # Close the dialog and refresh the calendar.
         if annuler.button("Annuler", use_container_width=True, key=f"{champs}:annuler"):
             fermer()
             st.rerun()
@@ -174,6 +188,7 @@ def afficher_calendrier(evenements=None, sauvegarder=None, utilisateur_id="sessi
         "slotLabelFormat": {"hour": "2-digit", "minute": "2-digit", "hour12": False},
         **etat["vue"],
     }
+    # Read-only calendars only need event selection; editable ones handle all mutations.
     action = calendar(events=etat["evenements"], options=options, custom_css=STYLE,
                       callbacks=["eventClick"] if lecture_seule else ["dateClick", "select", "eventClick", "eventChange"], key=f"{prefixe}:{etat['revision']}")
     if action.get("callback"):
@@ -191,29 +206,30 @@ def afficher_calendrier(evenements=None, sauvegarder=None, utilisateur_id="sessi
         elif sorte == "eventClick":
             selectionne = donnees["event"]
             original = next((item for item in etat["evenements"] if item["id"] == selectionne["id"]), {})
-            etat["brouillon"] = deepcopy({**original, **selectionne})  # Conserve aussi les champs du projet hôte.
+            # Merge the rendered event with the original so host-specific fields survive.
+            etat["brouillon"] = deepcopy({**original, **selectionne})
         elif sorte == "eventChange":
             modifie = donnees["event"]
             liste = [{**item, **modifie} if item["id"] == modifie["id"] else item for item in etat["evenements"]]
             if not enregistrer(liste):
                 etat["erreur"] = "Le déplacement n’a pas pu être enregistré. L’événement a été remis à sa place."
             etat.pop("brouillon", None)
-        etat["revision"] += 1  # Consomme l’action pour qu’elle ne soit pas rejouée au prochain clic.
+        etat["revision"] += 1  # Consume the callback so it is not replayed on the next click.
         st.rerun()
     if etat.get("erreur"):
         st.error(etat.pop("erreur"))
     if "brouillon" in etat:
         editer()
-    return deepcopy(etat["evenements"])  # Le code hôte ne peut pas modifier la session par accident.
+    return deepcopy(etat["evenements"])  # Prevent the host app from mutating session state.
 
 
-# Branchement prévu par le README : aucune modification de Home, data.py ou utils.py.
+# Connect the calendar to the shared data contract without changing Home or data.py.
 import data
 from utils import setup
 
 
 def evenements_du_calendrier():
-    """Convertit les champs communs uniquement pour le composant d’affichage."""
+    """Convert shared event records to the field names expected by FullCalendar."""
     return [
         {**e, "allDay": e["all_day"], "extendedProps": {"description": e.get("description", "")}}
         for e in data.list_events()
@@ -221,7 +237,7 @@ def evenements_du_calendrier():
 
 
 def sauvegarder_evenements(liste):
-    """Calendar écrit la liste events avec les sept champs attendus par Trinapp LS."""
+    """Store FullCalendar events using the seven fields expected by Trinapp LS."""
     if data.demo_enabled():
         raise ValueError("La démonstration est en lecture seule.")
     st.session_state["events"] = [{

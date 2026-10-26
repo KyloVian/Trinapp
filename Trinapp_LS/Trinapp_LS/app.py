@@ -1,3 +1,5 @@
+"""Trinapp Home page, including its header and configurable widget layout."""
+
 import base64
 from datetime import date
 from pathlib import Path
@@ -31,6 +33,7 @@ STYLE = """
 
 @st.cache_data
 def logo_data_uri():
+    """Return the logo image as a cached base64 data URI for the page header."""
     return "data:image/png;base64," + base64.b64encode(LOGO.read_bytes()).decode()
 
 

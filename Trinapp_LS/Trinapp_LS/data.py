@@ -30,6 +30,7 @@ def get_semester():
 
 
 def list_events():
+    """Return the stored events or sample events when demo mode is enabled."""
     if demo_enabled():
         return _demo_events()
     return st.session_state.get("events", [])
@@ -53,6 +54,7 @@ def semester_progress(start, end, today):
 
 
 def occurs_on(event, day):
+    """Check whether an event overlaps a date, respecting exclusive end dates."""
     start = datetime.fromisoformat(event["start"])
     end = datetime.fromisoformat(event["end"]) if event.get("end") else start
     last = end.date()
@@ -63,6 +65,7 @@ def occurs_on(event, day):
 
 
 def time_label(event, all_day_label="All day"):
+    """Format an event's time range for display in the Home widget."""
     if event["all_day"]:
         return all_day_label
     start = datetime.fromisoformat(event["start"])
@@ -77,6 +80,7 @@ def safe_color(value):
 
 
 def demo_enabled():
+    """Return whether the user has enabled the sample-data mode."""
     return st.session_state.get("demo", False)
 
 

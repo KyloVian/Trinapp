@@ -36,6 +36,7 @@ def md_escape(text):
 
 
 def render():
+    """Render today's events and link each one to its calendar detail view."""
     events = data.events_on(date.today())
     if not events:
         st.html('<p class="tr-empty">Nothing planned today</p>')
