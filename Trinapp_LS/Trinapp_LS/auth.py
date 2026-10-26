@@ -1,16 +1,24 @@
 import db
 import streamlit as st
+import user_state
+
+
+def current_user():
+    """The logged-in user (dict with id, username, email). Only valid after setup()."""
+    return st.session_state.user
 
 
 def require_login():
     """Show the login / sign-up form until the user is connected, then return the user.
 
-    Usage at the top of any page, right after setup():
-        user = require_login()
-        user["id"], user["username"], user["email"]
+    Called once per page run by setup() in utils.py, so pages do not call it themselves.
+    It also loads the user's saved data (notes, grades, events...) into session_state and
+    saves any change, see user_state.py.
     """
     if "user" in st.session_state:
         user = st.session_state.user
+        user_state.restore(user)  # first run after login: load the saved data
+        user_state.sync(user)  # then: save what changed during the previous run
         st.sidebar.caption(f"Logged in as {user['username']}")
         if st.sidebar.button("Log out"):
             st.session_state.clear()
