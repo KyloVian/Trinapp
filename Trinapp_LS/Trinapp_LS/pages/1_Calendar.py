@@ -13,161 +13,161 @@ import logging
 import streamlit as st
 from streamlit_calendar import calendar
 
-FUSEAU = ZoneInfo("Europe/Paris")  # Convert incoming UTC dates to the local calendar time zone.
+TIME_ZONE = ZoneInfo("Europe/Paris")  # Convert incoming UTC dates to the local calendar time zone.
 
 
-def lire_date(valeur):
+def parse_date(value):
     """Convert an ISO date or timestamp to Paris time, preserving date-only values."""
-    date = datetime.fromisoformat(valeur.replace("Z", "+00:00"))
-    return date.astimezone(FUSEAU).replace(tzinfo=None) if date.tzinfo else date
+    date = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    return date.astimezone(TIME_ZONE).replace(tzinfo=None) if date.tzinfo else date
 
 
-def construire_evenement(original, titre, debut, fin, journee, couleur, description):
+def build_event(original, title, start, end, all_day, color, description):
     """Validate event fields and prepare a FullCalendar event with an exclusive end."""
-    if not titre.strip():
+    if not title.strip():
         raise ValueError("Enter a title for your event.")
-    if fin <= debut:
+    if end <= start:
         raise ValueError("The end must be after the start.")
     return {
         **original,  # Preserve fields added by the rest of the project.
-        "id": original.get("id") or str(uuid4()), "title": titre.strip(),
-        "start": debut.date().isoformat() if journee else debut.isoformat(),
-        "end": fin.date().isoformat() if journee else fin.isoformat(),
-        "allDay": journee, "color": couleur, "backgroundColor": couleur,
-        "borderColor": couleur, "textColor": "#FFFFFF",
+        "id": original.get("id") or str(uuid4()), "title": title.strip(),
+        "start": start.date().isoformat() if all_day else start.isoformat(),
+        "end": end.date().isoformat() if all_day else end.isoformat(),
+        "allDay": all_day, "color": color, "backgroundColor": color,
+        "borderColor": color, "textColor": "#FFFFFF",
         "extendedProps": {**original.get("extendedProps", {}), "description": description.strip()},
     }
 
 
-def afficher_calendrier(evenements=None, sauvegarder=None, utilisateur_id="session", cle="agenda",
-                       focus_evenement=None, synchroniser=False, lecture_seule=False):
+def render_calendar(events=None, save_events=None, user_id="session", key="calendar",
+                       focus_event=None, sync=False, read_only=False):
     """Render the calendar and return a copy of this user's events.
 
     Args:
-        evenements: Initial FullCalendar events, loaded on the first call.
-        sauvegarder: Optional callback that receives the updated list after a change.
-        utilisateur_id: User identifier provided by the host app; this component
+        events: Initial FullCalendar events, loaded on the first call.
+        save_events: Optional callback that receives the updated list after a change.
+        user_id: User identifier provided by the host app; this component
             does not implement authentication.
-        cle: Unique key when multiple calendars are displayed in one app.
-        focus_evenement: Event identifier to open when navigating from another page.
-        synchroniser: Reload shared events when another component has changed them.
-        lecture_seule: Disable editing controls and show event details only.
+        key: Unique key when multiple calendars are displayed in one app.
+        focus_event: Event identifier to open when navigating from another page.
+        sync: Reload shared events when another component has changed them.
+        read_only: Disable editing controls and show event details only.
     """
     # Give each calendar/user pair independent state and widget keys.
-    prefixe = f"calendrier:{cle!r}:{utilisateur_id!r}"
-    etat = st.session_state.setdefault(prefixe, {
-        "evenements": deepcopy(evenements or []), "revision": 0, "vue": {},
+    prefix = f"calendar:{key!r}:{user_id!r}"
+    state = st.session_state.setdefault(prefix, {
+        "events": deepcopy(events or []), "revision": 0, "view": {},
     })
     # Discard stale drafts when this calendar receives newer shared data.
-    if synchroniser and evenements is not None and etat["evenements"] != evenements:
-        etat["evenements"] = deepcopy(evenements)
-        etat.pop("brouillon", None)
-        etat.pop("confirmer_suppression", None)
-        etat["revision"] += 1
+    if sync and events is not None and state["events"] != events:
+        state["events"] = deepcopy(events)
+        state.pop("draft", None)
+        state.pop("confirm_delete", None)
+        state["revision"] += 1
     # Open an event in the day view when another page requests focus.
-    if focus_evenement is not None:
-        cible = next((e for e in etat["evenements"] if str(e["id"]) == str(focus_evenement)), None)
-        if cible:
-            etat["brouillon"] = deepcopy(cible)
-            etat["vue"] = {"initialView": "timeGridDay", "initialDate": lire_date(cible["start"]).date().isoformat()}
-            etat["revision"] += 1
+    if focus_event is not None:
+        target = next((e for e in state["events"] if str(e["id"]) == str(focus_event)), None)
+        if target:
+            state["draft"] = deepcopy(target)
+            state["view"] = {"initialView": "timeGridDay", "initialDate": parse_date(target["start"]).date().isoformat()}
+            state["revision"] += 1
         else:
             st.warning("This event is no longer available in the calendar.")
 
-    def fermer():
+    def close():
         # Also close the form when it is dismissed with Escape or the close button.
-        etat.pop("brouillon", None)
-        etat.pop("confirmer_suppression", None)
-        etat["revision"] += 1  # Allow the same calendar slot to be selected again.
+        state.pop("draft", None)
+        state.pop("confirm_delete", None)
+        state["revision"] += 1  # Allow the same calendar slot to be selected again.
 
-    def enregistrer(liste):
+    def persist(updated_events):
         """Persist changes first, then update the local session state."""
         try:
-            if sauvegarder is not None:
-                sauvegarder(deepcopy(liste))  # The host app owns the underlying storage.
+            if save_events is not None:
+                save_events(deepcopy(updated_events))  # The host app owns the underlying storage.
         except Exception:
             logging.getLogger(__name__).exception("Calendar save failed")
             st.error("Saving failed. Your changes have not been applied.")
             return False
-        etat["evenements"] = liste  # Update the session only after persistence succeeds.
+        state["events"] = updated_events  # Update the session only after persistence succeeds.
         return True
 
-    @st.dialog("Event", width="large", on_dismiss=fermer)
-    def editer():
+    @st.dialog("Event", width="large", on_dismiss=close)
+    def edit_event():
         """Show the selected event form or its read-only details."""
-        e = etat["brouillon"]
-        debut = lire_date(e["start"])
-        journee_initiale = e.get("allDay", False)
-        duree = timedelta(days=1) if journee_initiale else timedelta(hours=1)
-        fin = lire_date(e["end"]) if e.get("end") else debut + duree
-        dernier_jour = (fin - timedelta(days=1)).date() if journee_initiale else fin.date()
+        e = state["draft"]
+        start = parse_date(e["start"])
+        initial_all_day = e.get("allDay", False)
+        duration = timedelta(days=1) if initial_all_day else timedelta(hours=1)
+        end = parse_date(e["end"]) if e.get("end") else start + duration
+        last_day = (end - timedelta(days=1)).date() if initial_all_day else end.date()
         # A new revision prevents Streamlit from reusing stale widget values.
-        champs = f"{prefixe}:formulaire:{etat['revision']}"
-        if lecture_seule:
+        fields = f"{prefix}:form:{state['revision']}"
+        if read_only:
             st.subheader(e.get("title", "Event"))
-            st.write("All day" if journee_initiale else f"{debut:%d/%m/%Y %H:%M} – {fin:%d/%m/%Y %H:%M}")
+            st.write("All day" if initial_all_day else f"{start:%d/%m/%Y %H:%M} – {end:%d/%m/%Y %H:%M}")
             st.write(e.get("extendedProps", {}).get("description", ""))
             st.info("Demo data is read-only. Turn off Demo data to edit your calendar.")
-            if st.button("Close", key=f"{champs}:fermer"):
-                fermer()
+            if st.button("Close", key=f"{fields}:close"):
+                close()
                 st.rerun()
             return
         st.caption("Edit this event" if e.get("id") else "Add a new event to your calendar")
-        titre = st.text_input("Title", value=e.get("title", ""), placeholder="e.g. Python revision", key=f"{champs}:titre")
-        journee = st.toggle("All day", value=journee_initiale, key=f"{champs}:journee")
-        gauche, droite = st.columns(2)
-        date_debut = gauche.date_input("Start date", value=debut.date(), format="DD/MM/YYYY", key=f"{champs}:date_debut")
-        date_fin = droite.date_input("End date", value=dernier_jour, format="DD/MM/YYYY", key=f"{champs}:date_fin")
-        if not journee:  # Hide time inputs for all-day events.
-            heure_debut = gauche.time_input("Start time", value=time(9) if journee_initiale else debut.time(), step=900, key=f"{champs}:heure_debut")
-            heure_fin = droite.time_input("End time", value=time(10) if journee_initiale else fin.time(), step=900, key=f"{champs}:heure_fin")
+        title = st.text_input("Title", value=e.get("title", ""), placeholder="e.g. Python revision", key=f"{fields}:title")
+        all_day = st.toggle("All day", value=initial_all_day, key=f"{fields}:all_day")
+        left, right = st.columns(2)
+        start_date = left.date_input("Start date", value=start.date(), format="DD/MM/YYYY", key=f"{fields}:start_date")
+        end_date = right.date_input("End date", value=last_day, format="DD/MM/YYYY", key=f"{fields}:end_date")
+        if not all_day:  # Hide time inputs for all-day events.
+            start_time = left.time_input("Start time", value=time(9) if initial_all_day else start.time(), step=900, key=f"{fields}:start_time")
+            end_time = right.time_input("End time", value=time(10) if initial_all_day else end.time(), step=900, key=f"{fields}:end_time")
         else:
-            heure_debut = heure_fin = time.min
+            start_time = end_time = time.min
             st.caption("Start and end dates are included.")
-        couleur = st.color_picker("Event color", value=e.get("backgroundColor") or e.get("color") or "#357565", key=f"{champs}:couleur")
-        description = st.text_area("Description", value=e.get("extendedProps", {}).get("description", ""), placeholder="Location, link or useful details…", height=90, key=f"{champs}:description")
+        color = st.color_picker("Event color", value=e.get("backgroundColor") or e.get("color") or "#357565", key=f"{fields}:color")
+        description = st.text_area("Description", value=e.get("extendedProps", {}).get("description", ""), placeholder="Location, link or useful details…", height=90, key=f"{fields}:description")
         st.divider()
-        valider, annuler, supprimer = st.columns([2, 1, 1])
-        if valider.button("Save", type="primary", use_container_width=True, key=f"{champs}:valider"):
+        save_column, cancel_column, delete_column = st.columns([2, 1, 1])
+        if save_column.button("Save", type="primary", use_container_width=True, key=f"{fields}:save_column"):
             try:
-                if date_debut is None or date_fin is None or heure_debut is None or heure_fin is None:
+                if start_date is None or end_date is None or start_time is None or end_time is None:
                     raise ValueError("Enter the event dates and times.")
-                nouveau = construire_evenement(
-                    e, titre, datetime.combine(date_debut, heure_debut),
-                    datetime.combine(date_fin, heure_fin) + (timedelta(days=1) if journee else timedelta()),
-                    journee, couleur, description,
+                new_event = build_event(
+                    e, title, datetime.combine(start_date, start_time),
+                    datetime.combine(end_date, end_time) + (timedelta(days=1) if all_day else timedelta()),
+                    all_day, color, description,
                 )
-            except ValueError as erreur:
-                st.warning(str(erreur))
+            except ValueError as error:
+                st.warning(str(error))
             else:
-                liste = [item for item in etat["evenements"] if item["id"] != nouveau["id"]] + [nouveau]
-                if enregistrer(liste):
-                    fermer()
+                updated_events = [item for item in state["events"] if item["id"] != new_event["id"]] + [new_event]
+                if persist(updated_events):
+                    close()
                     st.rerun()  # Close the dialog and refresh the calendar.
-        if annuler.button("Cancel", use_container_width=True, key=f"{champs}:annuler"):
-            fermer()
+        if cancel_column.button("Cancel", use_container_width=True, key=f"{fields}:cancel_column"):
+            close()
             st.rerun()
-        if e.get("id") and supprimer.button("Delete", use_container_width=True, key=f"{champs}:supprimer"):
-            etat["confirmer_suppression"] = True
-        if etat.get("confirmer_suppression"):
+        if e.get("id") and delete_column.button("Delete", use_container_width=True, key=f"{fields}:delete_column"):
+            state["confirm_delete"] = True
+        if state.get("confirm_delete"):
             st.warning("Permanently delete this event?")
-            oui, non = st.columns(2)
-            if oui.button("Yes, delete", type="primary", key=f"{champs}:oui"):
-                if enregistrer([item for item in etat["evenements"] if item["id"] != e["id"]]):
-                    fermer()
+            confirm_column, keep_column = st.columns(2)
+            if confirm_column.button("Yes, delete", type="primary", key=f"{fields}:confirm_column"):
+                if persist([item for item in state["events"] if item["id"] != e["id"]]):
+                    close()
                     st.rerun()
-            if non.button("Keep event", key=f"{champs}:non"):
-                etat.pop("confirmer_suppression", None)
+            if keep_column.button("Keep event", key=f"{fields}:keep_column"):
+                state.pop("confirm_delete", None)
                 st.rerun(scope="fragment")
 
-    titre, ajouter = st.columns([3, 1])
-    titre.title("Calendar")
-    titre.caption("Your days, at a glance.")
-    if ajouter.button("＋ New event", type="primary", use_container_width=True, disabled=lecture_seule, key=f"{prefixe}:ajouter"):
-        depart = (datetime.now(FUSEAU) + timedelta(hours=1)).replace(minute=0, second=0, microsecond=0, tzinfo=None)
-        etat["brouillon"] = {"start": depart.isoformat(), "allDay": False}
-        etat.pop("confirmer_suppression", None)
-    if lecture_seule:
+    title, add_column = st.columns([3, 1])
+    title.title("Calendar")
+    title.caption("Your days, at a glance.")
+    if add_column.button("＋ New event", type="primary", use_container_width=True, disabled=read_only, key=f"{prefix}:add_column"):
+        event_start = (datetime.now(TIME_ZONE) + timedelta(hours=1)).replace(minute=0, second=0, microsecond=0, tzinfo=None)
+        state["draft"] = {"start": event_start.isoformat(), "allDay": False}
+        state.pop("confirm_delete", None)
+    if read_only:
         st.info("Demo data is read-only. Turn off Demo data to edit your calendar.")
     else:
         st.caption("Click to create · Select a time range · Drag an event to move it")
@@ -177,48 +177,48 @@ def afficher_calendrier(evenements=None, sauvegarder=None, utilisateur_id="sessi
         "buttonHints": {"prev": "Previous period", "next": "Next period", "today": "Go to today"},
         "allDayText": "All day", "noEventsText": "No events in this period.",
         "headerToolbar": {"left": "prev,next today", "center": "title", "right": "dayGridMonth,timeGridWeek,timeGridDay,listWeek"},
-        "editable": not lecture_seule, "selectable": not lecture_seule, "selectMirror": True, "eventResizableFromStart": True,
+        "editable": not read_only, "selectable": not read_only, "selectMirror": True, "eventResizableFromStart": True,
         "dayMaxEvents": 3, "moreLinkText": "more", "nowIndicator": True,
         "height": 650, "expandRows": True, "fixedWeekCount": False,
         "slotMinTime": "00:00:00", "slotMaxTime": "24:00:00", "scrollTime": "08:00:00",
         "slotDuration": "00:30:00", "snapDuration": "00:15:00",
         "eventTimeFormat": {"hour": "2-digit", "minute": "2-digit", "hour12": False},
         "slotLabelFormat": {"hour": "2-digit", "minute": "2-digit", "hour12": False},
-        **etat["vue"],
+        **state["view"],
     }
     # Read-only calendars only need event selection; editable ones handle all mutations.
-    action = calendar(events=etat["evenements"], options=options,
-                      callbacks=["eventClick"] if lecture_seule else ["dateClick", "select", "eventClick", "eventChange"], key=f"{prefixe}:{etat['revision']}")
+    action = calendar(events=state["events"], options=options,
+                      callbacks=["eventClick"] if read_only else ["dateClick", "select", "eventClick", "eventChange"], key=f"{prefix}:{state['revision']}")
     if action.get("callback"):
-        sorte = action["callback"]
-        donnees = action[sorte]
-        vue = donnees.get("view", {})
-        if vue.get("type") and vue.get("currentStart"):
-            etat["vue"] = {"initialView": vue["type"], "initialDate": lire_date(vue["currentStart"]).date().isoformat()}
-        etat.pop("confirmer_suppression", None)
-        if sorte in ("dateClick", "select"):
-            depart = lire_date(donnees.get("date") or donnees["start"])
-            etat["brouillon"] = {"start": depart.isoformat(), "allDay": donnees["allDay"]}
-            if sorte == "select":
-                etat["brouillon"]["end"] = lire_date(donnees["end"]).isoformat()
-        elif sorte == "eventClick":
-            selectionne = donnees["event"]
-            original = next((item for item in etat["evenements"] if item["id"] == selectionne["id"]), {})
+        callback_type = action["callback"]
+        payload = action[callback_type]
+        view = payload.get("view", {})
+        if view.get("type") and view.get("currentStart"):
+            state["view"] = {"initialView": view["type"], "initialDate": parse_date(view["currentStart"]).date().isoformat()}
+        state.pop("confirm_delete", None)
+        if callback_type in ("dateClick", "select"):
+            event_start = parse_date(payload.get("date") or payload["start"])
+            state["draft"] = {"start": event_start.isoformat(), "allDay": payload["allDay"]}
+            if callback_type == "select":
+                state["draft"]["end"] = parse_date(payload["end"]).isoformat()
+        elif callback_type == "eventClick":
+            selected = payload["event"]
+            original = next((item for item in state["events"] if item["id"] == selected["id"]), {})
             # Merge the rendered event with the original so host-specific fields survive.
-            etat["brouillon"] = deepcopy({**original, **selectionne})
-        elif sorte == "eventChange":
-            modifie = donnees["event"]
-            liste = [{**item, **modifie} if item["id"] == modifie["id"] else item for item in etat["evenements"]]
-            if not enregistrer(liste):
-                etat["erreur"] = "The move could not be saved. The event has been restored to its original position."
-            etat.pop("brouillon", None)
-        etat["revision"] += 1  # Consume the callback so it is not replayed on the next click.
+            state["draft"] = deepcopy({**original, **selected})
+        elif callback_type == "eventChange":
+            updated_event = payload["event"]
+            updated_events = [{**item, **updated_event} if item["id"] == updated_event["id"] else item for item in state["events"]]
+            if not persist(updated_events):
+                state["error"] = "The move could not be saved. The event has been restored to its original position."
+            state.pop("draft", None)
+        state["revision"] += 1  # Consume the callback so it is not replayed on the next click.
         st.rerun()
-    if etat.get("erreur"):
-        st.error(etat.pop("erreur"))
-    if "brouillon" in etat:
-        editer()
-    return deepcopy(etat["evenements"])  # Prevent the host app from mutating session state.
+    if state.get("error"):
+        st.error(state.pop("error"))
+    if "draft" in state:
+        edit_event()
+    return deepcopy(state["events"])  # Prevent the host app from mutating session state.
 
 
 # Connect the calendar to the shared data contract without changing Home or data.py.
@@ -226,7 +226,7 @@ import data
 from utils import setup
 
 
-def evenements_du_calendrier():
+def get_calendar_events():
     """Convert shared event records to the field names expected by FullCalendar."""
     return [
         {**e, "allDay": e["all_day"], "extendedProps": {"description": e.get("description", "")}}
@@ -234,26 +234,26 @@ def evenements_du_calendrier():
     ]
 
 
-def sauvegarder_evenements(liste):
+def save_calendar_events(updated_events):
     """Store FullCalendar events using the seven fields expected by Trinapp LS."""
     if data.demo_enabled():
         raise ValueError("Demo data is read-only.")
     st.session_state["events"] = [{
         "id": e["id"], "title": e["title"],
-        "start": lire_date(e["start"]).date().isoformat() if e["allDay"] else lire_date(e["start"]).isoformat(),
-        "end": ((lire_date(e["end"]).date().isoformat() if e["allDay"] else lire_date(e["end"]).isoformat()) if e.get("end") else None),
+        "start": parse_date(e["start"]).date().isoformat() if e["allDay"] else parse_date(e["start"]).isoformat(),
+        "end": ((parse_date(e["end"]).date().isoformat() if e["allDay"] else parse_date(e["end"]).isoformat()) if e.get("end") else None),
         "all_day": e["allDay"],
         "color": data.safe_color(e.get("backgroundColor") or e.get("color")),
         "description": e.get("extendedProps", {}).get("description", ""),
-    } for e in liste]
+    } for e in updated_events]
 
 
 setup("Calendar")
-afficher_calendrier(
-    evenements=evenements_du_calendrier(),
-    sauvegarder=sauvegarder_evenements,
-    cle="trinapp-demo" if data.demo_enabled() else "trinapp",
-    focus_evenement=st.session_state.pop("calendar_focus", None),
-    synchroniser=True,
-    lecture_seule=data.demo_enabled(),
+render_calendar(
+    events=get_calendar_events(),
+    save_events=save_calendar_events,
+    key="trinapp-demo" if data.demo_enabled() else "trinapp",
+    focus_event=st.session_state.pop("calendar_focus", None),
+    sync=True,
+    read_only=data.demo_enabled(),
 )
