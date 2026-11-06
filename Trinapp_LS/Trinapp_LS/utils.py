@@ -1,7 +1,25 @@
+"""Shared page setup and sidebar menu.
+
+Purpose: what every page needs at the start, in one place.
+
+How it works:
+- NAV is the list of menu entries (label, page file). Add a line to add a page.
+- page_exists(page) checks that the file exists, so an unfinished page never breaks
+  the menu.
+- setup(title) sets the page title and wide layout, builds the sidebar menu and adds
+  the "Demo data" toggle, saved in st.session_state["demo"]. Demo data fills in the
+  semester dates and today's events (see data.py).
+
+Used by: every page calls setup(...) first, before displaying anything.
+If a page is renamed, update its path in NAV.
+"""
+
+
+
+
 from pathlib import Path
 
 import streamlit as st
-from auth import require_login
 
 ROOT = Path(__file__).parent
 
@@ -24,9 +42,6 @@ def page_exists(page):
 
 def setup(title):
     st.set_page_config(page_title=title, layout="wide")
-    # Every page goes through setup(), so nobody sees a page without an account.
-    # This also loads and saves the user's own data (notes, grades, events, settings...).
-    require_login()
     with st.sidebar:
         st.title("Menu")
         for label, page in NAV:

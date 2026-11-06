@@ -1,3 +1,23 @@
+"""Home page and entry point of Trinapp (run with: python -m streamlit run app.py).
+
+Purpose: builds the Home page, made of a header (logo and today's date) and a grid
+of blocks such as the semester progress and today's events.
+
+How it works:
+- setup("Home") from utils.py configures the page and the sidebar menu.
+- LAYOUT describes the grid: one list per row, one entry per block. An entry is a
+  widget name (a file in widgets/) or (name, relative width).
+- render_layout(LAYOUT) from widgets draws the blocks.
+- logo_data_uri() reads the logo once and caches it as an inline image.
+
+Adding a block: create a file in widgets/ (see widgets/_template.py) and add its
+name to LAYOUT.
+
+Data: the blocks read the semester dates and events through data.py. Turn on
+"Demo data" in the sidebar to see the page filled before Calendar and Settings exist.
+"""
+
+
 import base64
 from datetime import date
 from pathlib import Path
@@ -6,6 +26,7 @@ import streamlit as st
 
 from utils import setup
 from widgets import render_layout
+
 
 # Home layout: one line per row, one entry per card. An entry is a widget name (a file
 # in widgets/) or (name, relative width). To add a block, see widgets/_template.py.

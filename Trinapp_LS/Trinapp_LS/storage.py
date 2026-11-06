@@ -1,9 +1,24 @@
-"""Storage layer for the Folder page: folders and file contents.
+"""Storage layer of the Folder page: folders and file contents.
 
-Who added which file is kept in the database (db.py), not here. The page only
-talks to the `Storage` interface below, so the files can live on the local disk or
-in any S3-compatible bucket (AWS S3, Cloudflare R2, Backblaze B2, MinIO on your own
-server...). The choice is a setting (see config.py), not a code change.
+Purpose: stores and retrieves the real files. The page only talks to the Storage
+interface, so files can be on the local disk (development) or in any S3-compatible
+bucket (Supabase in production). The choice is a setting (see config.py), not a
+code change. Who uploaded which file is kept in the database (db.py), not here.
+
+How it works:
+- Paths are lists of folder names, for example ["Semester 3", "Maths"].
+- LocalStorage uses a folder on disk and refuses paths that leave its root.
+- S3Storage uses a bucket through boto3. S3 has no real folders, so creating a
+  folder writes an empty hidden .keep file in it. Hidden names are ignored by the app.
+- get_storage() picks the backend from TRINAPP_STORAGE and caches it.
+
+Functions used by other modules:
+- get_storage(): returns the configured backend.
+- list_dirs(path), mkdir(path, name), save(path, name, data), read(path, name),
+  delete_file(path, name).
+- delete_folder(path): refuses if any file is inside, and refuses the root folder.
+- download_url(path, name): temporary link (1 hour) on S3, None on local storage.
+- clean_name(name): keeps a plain name only (no path parts, no hidden or relative names).
 """
 
 import shutil

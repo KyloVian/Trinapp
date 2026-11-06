@@ -1,8 +1,33 @@
 """Database layer: accounts, who uploaded which file, and per-user data.
 
-Works with SQLite (default, one local file) or PostgreSQL: set DATABASE_URL
-to switch, e.g.  postgresql://user:password@host:5432/dbname
-(PostgreSQL also needs the `psycopg2-binary` package).
+Purpose: the only module that talks to the database. It works with SQLite (local
+file trinapp.db, the default) or PostgreSQL (Neon). Set DATABASE_URL to switch.
+PostgreSQL needs the package psycopg[binary].
+
+Tables:
+- users: id, e-mail, username, password hash, creation date.
+- files: folder, name, size, uploader and date. Only the information about a file is
+  here; its content is stored by storage.py.
+- user_data: one JSON value per user and key, used by every other page (grades,
+  calendar, settings...).
+
+How it works:
+- get_engine() creates the connection once (cached) and creates the tables on the
+  first run.
+- Passwords are never stored in clear text: scrypt with a random salt, compared in
+  constant time.
+- Dates are stored in UTC.
+
+Functions used by other modules:
+- create_user(email, username, password): creates an account, raises ValueError
+  with a readable message if invalid or already taken.
+- check_login(email, password): returns the user or None.
+- list_files(folder), file_exists(folder, name), add_file(folder, name, size,
+  uploader_id), count_files_under(folder).
+- delete_file(folder, name, user_id): deletes the record only if this user
+  uploaded the file.
+- get_user_data(user_id, key, default) and set_user_data(user_id, key, value):
+  read and save any JSON-compatible value for a user.
 """
 
 import hashlib

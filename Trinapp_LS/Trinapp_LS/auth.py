@@ -1,24 +1,40 @@
+"""Login and sign-up for the whole app.
+
+Purpose: makes sure a page is only shown to a logged-in user. It connects the forms
+of the interface to the accounts stored in db.py.
+
+Main function: require_login()
+Call it at the top of a page, right after setup():
+    user = require_login()
+It returns a dictionary with the keys id, username and email.
+
+How it works:
+- If a user is already in st.session_state, it shows "Logged in as ..." and a
+  Log out button in the sidebar, then returns the user.
+- Otherwise it shows the tabs "Log in" and "Sign up" (db.check_login and
+  db.create_user) and stops the page with st.stop() until someone is logged in.
+
+Used by: every page that needs to know who the user is (Folder, and the pages that
+save personal data). The id is what pages pass to db.add_file, db.get_user_data, etc.
+
+Limits: the login only lasts for the browser session. There is no password reset and
+no limit on login attempts yet.
+"""
+
+
 import db
 import streamlit as st
-import user_state
-
-
-def current_user():
-    """The logged-in user (dict with id, username, email). Only valid after setup()."""
-    return st.session_state.user
 
 
 def require_login():
     """Show the login / sign-up form until the user is connected, then return the user.
 
-    Called once per page run by setup() in utils.py, so pages do not call it themselves.
-    It also loads the user's saved data (notes, grades, events...) into session_state and
-    saves any change, see user_state.py.
+    Usage at the top of any page, right after setup():
+        user = require_login()
+        user["id"], user["username"], user["email"]
     """
     if "user" in st.session_state:
         user = st.session_state.user
-        user_state.restore(user)  # first run after login: load the saved data
-        user_state.sync(user)  # then: save what changed during the previous run
         st.sidebar.caption(f"Logged in as {user['username']}")
         if st.sidebar.button("Log out"):
             st.session_state.clear()
