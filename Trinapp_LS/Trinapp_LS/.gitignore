@@ -1,0 +1,5 @@
+.venv/
+__pycache__/
+trinapp.db
+Folder/
+.streamlit/secrets.toml
