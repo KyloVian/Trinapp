@@ -1,3 +1,5 @@
+"""About page describing the program and its three host schools."""
+
 import os
 
 import streamlit as st
@@ -134,6 +136,7 @@ def load_logo(path):
 
 
 def render_history():
+    """Display the program's background and degree information."""
     st.header("History of the program")
     st.markdown(HISTORY or "—")
 
@@ -148,6 +151,7 @@ def render_photo(name):
 
 
 def render_school(s):
+    """Display a host school's photo, details, contacts, and external links."""
     render_photo(s["photo"])
 
     st.subheader(s["name"])
@@ -167,6 +171,7 @@ def render_school(s):
 
 
 def render_schools():
+    """Render the three host schools as side-by-side cards."""
     st.header("Our host schools")
     cols = st.columns(3, gap="large")
     for col, s in zip(cols, SCHOOLS):
@@ -175,6 +180,7 @@ def render_schools():
 
 
 def render_logo():
+    """Display the available program logo, warning if no image can be found."""
     path = find_file(LOGO) or find_file("logo.png")
     if not path:
         st.warning(f"Logo not found: {LOGO}")

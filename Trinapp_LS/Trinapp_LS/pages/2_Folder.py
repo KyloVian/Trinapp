@@ -65,7 +65,7 @@ def list_folders(path):
 path = st.session_state.setdefault("path", [])
 folder_key = "/".join(path)
 
-# Breadcrumb: click a part to jump back to it
+# Breadcrumb navigation lets users jump back to any ancestor folder.
 crumbs = [ROOT_NAME] + path
 cols = st.columns(len(crumbs) + 1, gap="small")
 for i, label in enumerate(crumbs):
@@ -108,7 +108,7 @@ if path and not is_builtin(path):
                     go(path[:-1])
 
 # --------------------------------------------------------------------------
-# Files (not at the root, which only holds the classes)
+# The root contains classes only, so file listings start one level below it.
 # --------------------------------------------------------------------------
 
 if not path:

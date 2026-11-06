@@ -21,10 +21,12 @@ CSS = """
 
 
 def short_date(day):
+    """Format a date compactly for the progress widget."""
     return f"{day.day} {day:%b %Y}"
 
 
 def render():
+    """Render semester progress, its status, and the configured date range."""
     today = date.today()
     start, end = data.get_semester()
     progress = data.semester_progress(start, end, today)
