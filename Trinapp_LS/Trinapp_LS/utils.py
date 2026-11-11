@@ -1,4 +1,21 @@
-"""Shared navigation and Streamlit page setup helpers."""
+"""Shared page setup and sidebar menu.
+
+Purpose: what every page needs at the start, in one place.
+
+How it works:
+- NAV is the list of menu entries (label, page file). Add a line to add a page.
+- page_exists(page) checks that the file exists, so an unfinished page never breaks
+  the menu.
+- setup(title) sets the page title and wide layout, builds the sidebar menu and adds
+  the "Demo data" toggle, saved in st.session_state["demo"]. Demo data fills in the
+  semester dates and today's events (see data.py).
+
+Used by: every page calls setup(...) first, before displaying anything.
+If a page is renamed, update its path in NAV.
+"""
+
+
+
 
 from pathlib import Path
 

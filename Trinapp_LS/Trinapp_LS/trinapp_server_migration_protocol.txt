@@ -1,0 +1,206 @@
+TRINAPP - SERVER MIGRATION PROTOCOL
+===================================
+
+Goal: change a server (database, file storage or app host) without touching the code
+and without losing data.
+
+Trinapp has three independent parts. Each one can be moved on its own:
+
+  1. DATABASE      Neon (PostgreSQL)         accounts, file records, per-user data
+                                             -> setting DATABASE_URL (used by db.py)
+  2. FILE STORAGE  Supabase Storage (S3)     the content of the files of the Folder page
+                                             -> settings TRINAPP_STORAGE and S3_* (used by storage.py)
+  3. APP HOST      Streamlit Community Cloud runs the Python app
+                                             -> where the app is started
+
+Golden rule: everything that depends on a server is a SETTING (see config.py).
+Moving a server means changing settings, never Python code.
+Settings are read from environment variables first, then from .streamlit/secrets.toml
+(locally) or from the "Secrets" panel of the host (deployed).
+
+
+-------------------------------------------------------------------------------
+0. BEFORE ANY MIGRATION (always)
+-------------------------------------------------------------------------------
+
+[ ] Tell the team and the students that the app may be unavailable for a short time.
+[ ] Stop adding features: nobody pushes to the main branch during the migration.
+[ ] Make a backup of the database and of the files (see sections 1 and 2).
+[ ] Keep the OLD servers running until the end. They are your rollback.
+[ ] Write down the OLD values of every setting (in a private place, never in the repo).
+[ ] Never paste secrets in a chat, an e-mail or a GitHub commit.
+
+
+-------------------------------------------------------------------------------
+1. CHANGE THE DATABASE (for example Neon -> another PostgreSQL)
+-------------------------------------------------------------------------------
+
+What is stored: tables users, files and user_data. Losing it means losing all accounts.
+
+Step 1 - Back up the old database
+  The PostgreSQL client tools (pg_dump, psql) must be installed on your computer.
+      pg_dump "OLD_DATABASE_URL" > trinapp_backup.sql
+  Keep this file private: it contains the password hashes of all users.
+
+Step 2 - Create the new database
+  Create a new PostgreSQL database at the new provider and copy its connection string.
+  The address must start with postgresql:// (postgres:// is also accepted, db.py
+  converts it). Many providers need ?sslmode=require at the end.
+
+Step 3 - Restore the data into the new database
+      psql "NEW_DATABASE_URL" < trinapp_backup.sql
+  If you start empty instead, the app creates the tables itself at the first start,
+  but all accounts and saved data are lost and the files table no longer matches the
+  storage.
+
+Step 4 - Test on your computer first
+  In .streamlit/secrets.toml, replace DATABASE_URL with the new address.
+      python -m streamlit run app.py
+  Log in with an EXISTING account. If it works, the data was copied correctly.
+
+Step 5 - Switch the deployed app
+  Replace DATABASE_URL in the host's Secrets, then reboot the app.
+  Test again: log in, open Folder, check that the file list is there.
+
+Step 6 - Clean up
+  Keep the old database for at least a week, then delete it.
+
+
+-------------------------------------------------------------------------------
+2. CHANGE THE FILE STORAGE (for example Supabase -> Cloudflare R2, Backblaze B2, MinIO)
+-------------------------------------------------------------------------------
+
+What is stored: the real files. The database only keeps their name, folder, size and
+uploader (table files). Both must stay consistent: the file records say a file exists,
+the bucket must really contain it, under the same path.
+
+A file is stored under the key  folder/subfolder/file name  (paths use "/").
+Empty folders exist as hidden .keep files. They must be copied too.
+
+Step 1 - Create the new bucket
+  Make it PRIVATE (never public). Create an access key with read and write rights
+  limited to this bucket. Note: bucket name, endpoint, region, access key, secret key.
+
+Step 2 - Copy all objects, keeping the same names
+  The simplest tool is rclone (rclone.org). Configure two remotes of type S3, one for
+  the old bucket and one for the new one (rclone config), then:
+      rclone sync old:OLD_BUCKET new:NEW_BUCKET --progress
+  This also copies the .keep files. Check afterwards that the number of objects is
+  the same in both buckets.
+
+Step 3 - Test on your computer first
+  In .streamlit/secrets.toml, replace S3_BUCKET, S3_ENDPOINT_URL, S3_ACCESS_KEY,
+  S3_SECRET_KEY and S3_REGION with the new values. Keep TRINAPP_STORAGE = "s3".
+      python -m streamlit run app.py
+  Open Folder, check that the old folders and files are listed, then download an
+  OLD file, upload a new one and download it.
+
+Step 4 - Switch the deployed app
+  Update the same five values in the host's Secrets and reboot the app. Test again.
+
+Step 5 - Clean up
+  Keep the old bucket for at least a week, then delete it and revoke its access keys.
+
+Special case - from local storage to a bucket
+  Local files live in the Folder directory (or TRINAPP_FOLDER_DIR). Copy that directory
+  to the bucket with rclone: the relative path of each file becomes its key. Empty
+  folders have no .keep yet, so recreate them in the app, or upload an empty .keep file.
+  Then set TRINAPP_STORAGE = "s3" and the S3_* values.
+
+Special case - changing the provider type
+  Any S3-compatible service works (Supabase, Cloudflare R2, Backblaze B2, MinIO, AWS S3).
+  Only the endpoint, region and keys change. Check the service's free limits first.
+
+
+-------------------------------------------------------------------------------
+3. CHANGE THE APP HOST (for example Streamlit Community Cloud -> your own server)
+-------------------------------------------------------------------------------
+
+The app itself stores nothing: data is in the database and the files are in the
+bucket. Moving the host is therefore safe, as long as the same settings are provided.
+
+Step 1 - Prepare the code
+  The code must be on GitHub, with requirements.txt up to date (streamlit, sqlalchemy,
+  psycopg[binary], boto3 and any package used by the pages).
+  secrets.toml must NOT be in the repository.
+
+Step 2 - Provide the settings on the new host
+  Either as environment variables with the same names (DATABASE_URL, TRINAPP_STORAGE,
+  S3_BUCKET, S3_ENDPOINT_URL, S3_ACCESS_KEY, S3_SECRET_KEY, S3_REGION), or in a
+  secrets.toml file created on the server. Environment variables have priority.
+
+Step 3 - Install and start
+  The start command is always:
+      python -m streamlit run app.py
+  On a server, add the options that make it reachable from outside:
+      python -m streamlit run app.py --server.address 0.0.0.0 --server.port 8501
+
+  Example Dockerfile (to adapt):
+      FROM python:3.12-slim
+      WORKDIR /app
+      COPY requirements.txt .
+      RUN pip install --no-cache-dir -r requirements.txt
+      COPY . .
+      EXPOSE 8501
+      CMD ["streamlit", "run", "app.py", "--server.address=0.0.0.0", "--server.port=8501"]
+  The settings are given when the container starts (environment variables).
+
+Step 4 - Put the app behind HTTPS
+  Users send passwords through the login form: the address must be https://.
+  Use a reverse proxy (for example Caddy or Nginx) with a certificate.
+
+Step 5 - Test, then switch
+  Test the new address completely (checklist in section 4). Only then give the new
+  address to the students and shut down the old host.
+  Warning: the login lives in the browser session, so everyone has to log in again.
+
+Step 6 - Server care (own server only)
+  Keep the system and Python up to date, back up the database regularly, and never
+  expose the secrets.
+
+
+-------------------------------------------------------------------------------
+4. FINAL CHECKLIST (after any migration)
+-------------------------------------------------------------------------------
+
+[ ] An existing account can log in.
+[ ] A new account can be created (check the table users in the database).
+[ ] Folder shows the old folders and files.
+[ ] A new folder can be created, a file uploaded and downloaded.
+[ ] A file can be deleted, and only by the person who uploaded it.
+[ ] A non-empty folder cannot be deleted.
+[ ] After restarting the app, the data is still there.
+[ ] Old keys and old passwords are revoked or changed.
+
+
+-------------------------------------------------------------------------------
+5. ROLLBACK (if something goes wrong)
+-------------------------------------------------------------------------------
+
+Put the OLD values back in the settings (secrets.toml, or the host's Secrets) and
+reboot the app. This works as long as the old servers still exist, which is why they
+are only deleted after a week of normal use.
+
+Remember: data created on the NEW servers during the test is not in the old ones.
+
+
+-------------------------------------------------------------------------------
+6. COMMON ERRORS
+-------------------------------------------------------------------------------
+
+ModuleNotFoundError: No module named 'psycopg'
+    -> install psycopg[binary] and add it to requirements.txt.
+
+InvalidRegionError: region_name '<eu-west-3>' doesn't match a supported format
+    -> remove the < > characters: S3_REGION = "eu-west-3".
+
+NoSuchBucket: Bucket not found
+    -> S3_BUCKET does not exactly match the name of a bucket of this project
+       (spelling, capital letters), or the endpoint and keys belong to another project.
+
+Login works locally but not on the host
+    -> the Secrets of the host are missing or different from secrets.toml.
+
+Files listed but impossible to download
+    -> the records in the database and the objects in the bucket are out of sync:
+       copy the bucket again (section 2, step 2).
