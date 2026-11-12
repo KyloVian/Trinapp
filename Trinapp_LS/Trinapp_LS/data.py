@@ -10,7 +10,7 @@ Home reads data written by other blocks through this contract:
 - st.session_state["events"]: list of events following the spec's `events` table (Calendar, 3.2):
   {"id", "title", "start", "end", "all_day", "color", "description"}, with ISO 8601 dates
 - st.session_state["calendar_focus"]: id of the event clicked on Home, for Calendar to open it
-"""Data access for the Home page: semester dates and events.
+Data access for the Home page: semester dates and events.
 
 Purpose: pages call the functions of this module and never read st.session_state
 directly. When the data moves to the database, only this module has to change.
