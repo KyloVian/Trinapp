@@ -10,7 +10,34 @@ Home reads data written by other blocks through this contract:
 - st.session_state["events"]: list of events following the spec's `events` table (Calendar, 3.2):
   {"id", "title", "start", "end", "all_day", "color", "description"}, with ISO 8601 dates
 - st.session_state["calendar_focus"]: id of the event clicked on Home, for Calendar to open it
+"""Data access for the Home page: semester dates and events.
+
+Purpose: pages call the functions of this module and never read st.session_state
+directly. When the data moves to the database, only this module has to change.
+
+For now everything lives in st.session_state, so it is lost when the page is
+reloaded. Home reads data written by the other blocks through this contract:
+- "settings": {"semester_start": date, "semester_end": date} (written by Settings)
+- "events": list of events with id, title, start, end, all_day, color and
+  description, using ISO 8601 dates (written by Calendar)
+- "calendar_focus": id of the event clicked on Home, for Calendar to open it
+
+Main functions:
+- get_semester(): returns (start, end), or (None, None) if not set in Settings.
+- list_events() and events_on(day): all events, or the events of one day
+  (all-day first, then by start time).
+- semester_progress(start, end, today): returns (elapsed share between 0 and 1,
+  days left), or None if the dates are unusable.
+- occurs_on(event, day): tells whether an event happens on a given day.
+- time_label(event): readable time such as "08:15 - 09:45" or "All day".
+- safe_color(value): accepts only #RRGGBB colors, since they go into the page's CSS.
+- demo_enabled(): tells whether the "Demo data" switch is on (fake dates and events).
+
+Planned change: store settings and events per user with db.get_user_data and
+db.set_user_data, keeping the same function names. This needs the user to be
+logged in (auth.require_login).
 """
+
 import re
 from datetime import date, datetime, time, timedelta
 
