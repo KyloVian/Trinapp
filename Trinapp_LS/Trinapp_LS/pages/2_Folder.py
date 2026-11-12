@@ -1,12 +1,12 @@
 import db
 import streamlit as st
-from auth import current_user
+from auth import require_login
 from storage import ROOT_NAME, clean_name, get_storage
 from utils import setup
 
-setup("Folder")  # also requires the login
+setup("Folder")
 
-user = current_user()
+user = require_login()
 storage = get_storage()  # where the files live (local disk or S3), see config.py
 
 # --------------------------------------------------------------------------
