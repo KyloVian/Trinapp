@@ -1,0 +1,13 @@
+
+To install the requirements
+pip install -r requirements.txt
+
+
+code supabase :TrinationalMecatronic
+
+To run the program
+python -m streamlit run app.py
+
+# Postgres — your database connection
+DATABASE_URL="postgresql://neondb_owner:npg_Z4iIoPW6sFuO@ep-proud-wildflower-zahsx52p.c-2.eu-west-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
+DATABASE_URL_POOLED="postgresql://neondb_owner:npg_Z4iIoPW6sFuO@ep-proud-wildflower-zahsx52p-pooler.c-2.eu-west-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require"

@@ -1,16 +1,4 @@
-"""Data access for Trinapp.
-
-Everything lives in st.session_state for now. When the database (S06) is ready,
-only this module has to change: pages go through these functions, never through
-st.session_state directly.
-
-Home reads data written by other blocks through this contract:
-- st.session_state["settings"]: {"semester_start": date, "semester_end": date} (Settings, 3.6),
-  written by save_semester()
-- st.session_state["events"]: list of events following the spec's `events` table (Calendar, 3.2):
-  {"id", "title", "start", "end", "all_day", "color", "description"}, with ISO 8601 dates
-- st.session_state["calendar_focus"]: id of the event clicked on Home, for Calendar to open it
-Data access for the Home page: semester dates and events.
+"""Data access for the Home page: semester dates and events.
 
 Purpose: pages call the functions of this module and never read st.session_state
 directly. When the data moves to the database, only this module has to change.
@@ -53,30 +41,11 @@ def get_semester():
     if demo_enabled():
         today = date.today()
         return today - timedelta(days=45), today + timedelta(days=75)
-    return get_saved_semester()
-
-
-def get_saved_semester():
-    """Return the (start, end) dates saved in Settings, ignoring demo mode."""
     settings = st.session_state.get("settings", {})
     return settings.get("semester_start"), settings.get("semester_end")
 
 
-def save_semester(start, end):
-    """Store the semester dates read by the Home progress bar.
-
-    Raises ValueError with a message for the user when the range is unusable.
-    """
-    if not start or not end:
-        raise ValueError("Pick both a start and an end date.")
-    if end <= start:
-        raise ValueError("The end date must come after the start date.")
-    settings = st.session_state.setdefault("settings", {})
-    settings["semester_start"], settings["semester_end"] = start, end
-
-
 def list_events():
-    """Return the stored events or sample events when demo mode is enabled."""
     if demo_enabled():
         return _demo_events()
     return st.session_state.get("events", [])
@@ -100,7 +69,6 @@ def semester_progress(start, end, today):
 
 
 def occurs_on(event, day):
-    """Check whether an event overlaps a date, respecting exclusive end dates."""
     start = datetime.fromisoformat(event["start"])
     end = datetime.fromisoformat(event["end"]) if event.get("end") else start
     last = end.date()
@@ -111,7 +79,6 @@ def occurs_on(event, day):
 
 
 def time_label(event, all_day_label="All day"):
-    """Format an event's time range for display in the Home widget."""
     if event["all_day"]:
         return all_day_label
     start = datetime.fromisoformat(event["start"])
@@ -126,7 +93,6 @@ def safe_color(value):
 
 
 def demo_enabled():
-    """Return whether the user has enabled the sample-data mode."""
     return st.session_state.get("demo", False)
 
 
