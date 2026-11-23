@@ -1,11 +1,10 @@
 """Streamlit page for personal notes, academic progress, grades, and study hours."""
 
-from data import demo_enabled
 import streamlit as st
 import plotly.express as px
 import plotly.graph_objects as go
 import pandas as pd
-from data import demo_enabled
+from data import demo_enabled, active_grades
 from datetime import date
 from utils import setup
 
@@ -18,7 +17,7 @@ st.session_state.setdefault("events", [])
 st.session_state.setdefault("conv_result", None)
 st.title("Grades & Statistics")
 
-PASS_THRESHOLD = 4.0
+PASS_THRESHOLD = 10.0
 JOURS_ORDER = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 JOURS_FR = {"Monday": "Lundi", "Tuesday": "Mardi", "Wednesday": "Mercredi",
             "Thursday": "Jeudi", "Friday": "Vendredi", "Saturday": "Samedi",
@@ -162,8 +161,8 @@ with tab_grades:
         )
 
 
-    # ── Ajout / gestion des notes ────────────────────────────
-    with st.expander("Add / manage grades", expanded=not st.session_state.grades):
+    # ── Add / manage grades ────────────────────────────
+    with st.expander("Add / manage grades", expanded=not active_grades()):
 
         if demo_enabled():
             st.info("Demo data is on. Switch it off to add or delete your own grades.")
@@ -187,7 +186,7 @@ with tab_grades:
                     else:
                         st.warning("Enter the course name.")
 
-        for i, g in enumerate(st.session_state.grades):
+        for i, g in enumerate(active_grades()):
             row = st.columns([4, 1, 1, 1, 0.5])
             row[0].write(g["course"])
             row[1].write(f"{g['grade']}/20")
@@ -230,17 +229,17 @@ with tab_stats:
 
     p_col1, p_col2, p_col3 = st.columns(3)
     with p_col1:
-        progress_bar("Semestre en cours", pct(sem_s, sem_e))
+        progress_bar("Semestre percentage", pct(sem_s, sem_e))
     with p_col2:
-        progress_bar("Annee academique", pct(yr_s, yr_e))
+        progress_bar("Academic year", pct(yr_s, yr_e))
     with p_col3:
-        progress_bar("Cursus complet", round(done_s / tot_s * 100) if tot_s else 0)
+        progress_bar("Curriculum progress", round(done_s / tot_s * 100) if tot_s else 0)
 
     st.divider()
 
     # ── Section B : Grades ───────────────────────────────────
     st.markdown("### Grades and Averages")
-    grades = st.session_state.grades
+    grades = active_grades()
     if grades:
         df_g = pd.DataFrame(grades)
 
@@ -260,12 +259,12 @@ with tab_stats:
 
         k1, k2, k3 = st.columns(3)
         if avg_sem is not None:
-            status = "En reussite" if avg_sem >= PASS_THRESHOLD else "En difficulte"
-            k1.metric(f"Moyenne — Semestre {cur_sem}", f"{avg_sem}/20", delta=status)
+            status = "Passing" if avg_sem >= PASS_THRESHOLD else "Failing"
+            k1.metric(f"Average — Semester {cur_sem}", f"{avg_sem}/20", delta=status)
         else:
-            k1.metric(f"Moyenne — Semestre {cur_sem}", "—")
-        k2.metric("Moyenne — Annee", f"{avg_year}/20" if avg_year is not None else "—")
-        k3.metric("Moyenne generale", f"{avg_all}/20")
+            k1.metric(f"Average — Semester {cur_sem}", "—")
+        k2.metric("Average — Year", f"{avg_year}/20" if avg_year is not None else "—")
+        k3.metric("Overall Average", f"{avg_all}/20")
 
         st.write("")
 
@@ -275,18 +274,18 @@ with tab_stats:
         with chart_col1:
             df_g_sorted = df_g.sort_values("grade", ascending=False).copy()
             df_g_sorted["statut"] = df_g_sorted["grade"].apply(
-                lambda x: "Reussite (>=4)" if x >= PASS_THRESHOLD else "Echec (<4)"
+                lambda x: "Passing (>=10)" if x >= PASS_THRESHOLD else "Failing (<10)"
             )
             fig_bar = px.bar(
                 df_g_sorted, x="course", y="grade",
                 color="statut",
-                color_discrete_map={"Reussite (>=4)": "#4CAF50", "Echec (<4)": "#F44336"},
-                labels={"course": "Cours", "grade": "Note (/20)", "statut": "Statut"},
-                title="Notes par cours",
+                color_discrete_map={"Passing (>=10)": "#4CAF50", "Failing (<10)": "#F44336"},
+                labels={"course": "Course", "grade": "Grades (/20)", "status": "Status"},
+                title="Grades by Course",
                 text="grade",
             )
             fig_bar.add_hline(y=PASS_THRESHOLD, line_dash="dash", line_color="orange",
-                              annotation_text="Seuil (4.0)", annotation_position="top left")
+                              annotation_text="Passing Threshold (10.0)", annotation_position="top left")
             fig_bar.update_traces(textposition="outside")
             fig_bar.update_layout(yaxis_range=[0, 20.5], showlegend=True,
                                   plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)")
@@ -314,13 +313,13 @@ with tab_stats:
                 r=[PASS_THRESHOLD] * len(courses_closed),
                 theta=courses_closed,
                 mode="lines",
-                name="Seuil (4.0)",
+                name="Passing Threshold (10.0)",
                 line=dict(color="orange", dash="dash"),
             ))
             fig_radar.update_layout(
                 polar=dict(radialaxis=dict(visible=True, range=[0, 20])),
                 showlegend=True,
-                title="Radar des notes",
+                title="Radar of Grades",
                 paper_bgcolor="rgba(0,0,0,0)",
             )
             st.plotly_chart(fig_radar, use_container_width=True)

@@ -149,14 +149,19 @@ def _demo_events():
 def _demo_grades():
     """Sample grades, shown only while "Demo data" is switched on (all out of 20)."""
     return [
-        {"course": "Control systems",    "grade": 14.5, "weight": 3.0, "semester": 1},
-        {"course": "Linear algebra",     "grade": 12.0, "weight": 2.0, "semester": 1},
-        {"course": "Thermodynamics",     "grade": 8.5,  "weight": 2.0, "semester": 1},
-        {"course": "Programming",        "grade": 16.5, "weight": 2.5, "semester": 1},
-        {"course": "Electronics",        "grade": 11.0, "weight": 3.0, "semester": 1},
-        {"course": "German (language)",  "grade": 15.0, "weight": 1.0, "semester": 1},
-        {"course": "Signal processing",  "grade": 13.5, "weight": 3.0, "semester": 2},
-        {"course": "Materials science",  "grade": 9.5,  "weight": 2.0, "semester": 2},
+        {"course": "Mathematik",    "grade": 16.2, "weight": 1.0, "semester": 1},
+        {"course": "Mechanik",     "grade": 13.2, "weight": 1.0, "semester": 1},
+        {"course": "Engineering",     "grade": 13.1,  "weight": 1.0, "semester": 1},
+        {"course": "Elektrotechnik",        "grade": 16.8, "weight": 1.0, "semester": 1},
+        {"course": "Informatik",        "grade": 16.4, "weight": 1.0, "semester": 1},
+        {"course": "Kommunikation",  "grade": 15.2, "weight": 1.0, "semester": 1},
+        {"course": "Deutsch",  "grade": 20.0, "weight": 0.0, "semester": 1},
+        {"course": "Mathematik 2",  "grade": 16.3,  "weight": 1.0, "semester": 2},
+        {"course": "Physik",  "grade": 14.2, "weight": 1.0, "semester": 2},
+        {"course": "Mechanik 2",  "grade": 15.9, "weight": 1.0, "semester": 2},
+        {"course": "Elektrotechnik 2",  "grade": 18.0, "weight": 1.0, "semester": 2},
+        {"course": "Kommunikation 2",      "grade": 18.0, "weight": 1.0, "semester": 2},
+        {"course": "Deutsch 2",      "grade": 20.0, "weight": 0.0, "semester": 2},
     ]
 
 
