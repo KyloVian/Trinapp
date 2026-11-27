@@ -19,11 +19,6 @@ python -m streamlit run app.py
 
 # Projektdokumentation: Trinapp
 
-> *Maquette* – les passages entre [ ... ] sont à compléter ou à vérifier par l'équipe.  
-> Les sprints (Kapitel 6–8) sont une hypothèse : à remplacer par la liste réelle des sprints.  
-> Für Calendar sind die Stunden und Story Points geschätzt. Die Kalendertests beschreiben die erwarteten Ergebnisse.
-
----
 
 ## 1. Einleitung, Ziele, Randbedingungen
 
