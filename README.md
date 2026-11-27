@@ -17,428 +17,566 @@ To run the program
 python -m streamlit run app.py
 
 
+
 # Projektdokumentation: Trinapp
 
+> **Dokumentationsstand: 27. November 2026**  
+> Grundlage ist die Archivversion `Trinapp_account_server_HTTPS_sans_modification_noms.zip`.  
+> Die Sprintgliederung beschreibt die Arbeitspakete des Projekts. Stunden und Story Points sind Schätzungen, keine gemessenen Arbeitszeiten. Testtabellen mit der Spalte „Erwartetes Ergebnis“ beschreiben die Abnahmekriterien.
+
+---
 
 ## 1. Einleitung, Ziele, Randbedingungen
 
 ### 1.1 Einleitung
 
-Trinapp ist eine *Web-Applikation für Studierende des Studiengangs Mechatronik Trinational* (Frankreich, Schweiz, Deutschland). Sie hilft beim Lernen und beim Zugriff auf Kursunterlagen und bündelt Kalender, Dateiablage, Noten und Studiengangsinformationen an einem Ort. Die gesamte Anwendung ist auf *Englisch*.
+Trinapp ist eine Web-Applikation für Studierende des Studiengangs Mechatronik Trinational in Frankreich, der Schweiz und Deutschland. Die Anwendung bündelt Werkzeuge für die Organisation des Studienalltags: Kalender, gemeinsame Dateiablage, Notenverwaltung, Statistiken und Informationen zu den Partnerschulen.
+
+Die Startseite verbindet die einzelnen Funktionen. Sie zeigt den Semesterfortschritt und die heutigen Termine an. Über das gemeinsame Menü können alle Seiten erreicht werden.
+
+Die Benutzeroberfläche verwendet überwiegend englische Beschriftungen. Einzelne Texte und Diagrammbeschriftungen sind noch auf Französisch oder Deutsch vorhanden.
 
 ### 1.2 Ziele
 
-Das Hauptziel ist ein lauffähiger Prototyp (MVP), der:
+Das Hauptziel ist ein lauffähiger Prototyp, der folgende Aufgaben erfüllt:
 
-- den Semesterfortschritt und die Tagesaufgaben anzeigt (*Home*),
-- Termine verwaltet (*Calendar*),
-- eine gemeinsame Dateiablage für alle Klassen bereitstellt (*Folder*),
-- Noten mit Koeffizienten verwaltet und zwischen FR/CH/DE umrechnet (*Grades*),
-- Informationen zur Ausbildung und zu den drei Partnerschulen liefert (*Training Info*),
-- in der Serverversion Benutzerkonten mit persistenter Datenspeicherung bietet.
+| Bereich | Ziel |
+| :--- | :--- |
+| Home | Semesterfortschritt und heutige Termine übersichtlich anzeigen. |
+| Calendar | Termine erstellen, anzeigen, bearbeiten, verschieben und löschen. |
+| Folder | Gemeinsame Kursunterlagen nach Klasse, Semester und selbst angelegten Unterordnern organisieren. |
+| Grades & Statistics | Noten mit Gewichtungen erfassen, Durchschnittswerte berechnen und Ergebnisse grafisch darstellen. |
+| Grades converter | Noten anhand einer hinterlegten Tabelle zwischen französischem, schweizerischem und deutschem System umrechnen. |
+| Training Info | Informationen, Bilder, Kontakte und Links zu den drei Partnerschulen bereitstellen. |
+| Settings | Semesterbeginn und Semesterende für die Startseite festlegen. |
+| Benutzerkonten | Persönliche Daten pro Konto speichern und nach erneuter Anmeldung wiederherstellen. |
 
-**Calendar**
+### 1.3 MVP – Minimum Viable Product
 
-Der Kalender ermöglicht Studierenden, Lehrveranstaltungen, Prüfungen, Lernzeiten und persönliche Termine zu organisieren. Ereignisse können erstellt, angezeigt, bearbeitet, verschoben und gelöscht werden. Die Monats-, Wochen-, Tages- und Listenansicht bieten unterschiedliche Übersichten. Die Verbindung mit Home ermöglicht den direkten Zugriff auf die heutigen Termine über das Widget Today.
+Die Anwendung ist mit Python und Streamlit umgesetzt.
 
-### 1.3 MVP (Minimum Viable Product)
+Der Funktionsumfang umfasst:
 
-- *Frontend/Logik:* Python mit *Streamlit*.
-- *Blöcke:* Home, Calendar, Folder, Grades, Training Info, Settings.
-- *Version A (lokal):* ohne Konto und ohne Server, Dateiablage im lokalen Dateisystem.
-- *Version B (Server):* Konten per E-Mail und Passwort, Datenbank auf *Neon (PostgreSQL)*, Dateien auf *Supabase Storage*.
+- Registrierung, Anmeldung und Abmeldung.
+- Geschützten Zugriff auf die Anwendungsseiten.
+- Startseite mit Semesterfortschritt und heutigen Terminen.
+- Kalender mit Monats-, Wochen-, Tages- und Listenansicht.
+- Gemeinsame Dateiablage mit Upload, Download und Löschregeln.
+- Notenverwaltung mit Gewichtungen und Semesterzuordnung.
+- Notenumrechnung sowie Diagramme und Durchschnittswerte.
+- Einstellungen für Semestertermine.
+- Informationsseite zu den Partnerschulen.
+- Demonstrationsdaten für Semesterfortschritt, Kalender und Noten.
+- Speicherung persönlicher Daten über die Benutzerzustandsverwaltung.
 
-**Funktionsumfang Calendar**
-
-- Ansichten Month, Week, Day und List.
-- Navigation zur vorherigen und nächsten Periode sowie zu Today.
-- Erstellung über New event, einen Klick auf ein Datum oder die Auswahl eines Zeitraums.
-- Bearbeitung von Titel, Zeitraum, Farbe und Beschreibung.
-- Ganztägige und mehrtägige Ereignisse.
-- Verschieben und Ändern der Dauer direkt im Kalender.
-- Löschung nach zusätzlicher Bestätigung.
-- Gemeinsame Ereignisdaten mit dem Widget Today auf Home.
-- Schreibgeschützter Demonstrationsmodus.
+Die ursprüngliche Planung unterschied zwischen einem lokalen Prototyp ohne Konten und einer Serverversion mit Konten. **Das dokumentierte ZIP enthält bereits die Version mit Benutzerkonten.** Diese kann sowohl mit lokalen Speicherdiensten als auch mit Cloud-Diensten betrieben werden.
 
 ### 1.4 Randbedingungen
 
-- Programmiersprache: *Python* (ausschliesslich).
-- Versionsverwaltung: *GitHub* (Branches, Pull Requests).
-- Projektorganisation: *Jira*, Vorgehensmodell *Scrum* ([3] Sprints).
-- Hosting: kostenlose Lösung, Anbieter jederzeit wechselbar (Vorgabe des Professors).
-- Keine Kreditkarte für die verwendeten Dienste.
+- **Programmiersprache:** Python für die Anwendungslogik.
+- **Frontend:** Streamlit.
+- **Kalenderkomponente:** `streamlit-calendar` auf Basis von FullCalendar.
+- **Diagramme:** Plotly.
+- **Tabellarische Berechnungen:** pandas.
+- **Datenbankzugriff:** SQLAlchemy.
+- **PostgreSQL-Treiber:** psycopg.
+- **Cloud-Dateizugriff:** boto3 über eine S3-kompatible Schnittstelle.
+- **Versionsverwaltung:** GitHub.
+- **Projektorganisation:** Jira und Scrum als organisatorischer Rahmen.
+- **Hostingziel:** Betrieb mit austauschbaren Diensten und möglichst ohne kostenpflichtige Infrastruktur.
 
-Die Kalenderlogik ist in Python mit Streamlit umgesetzt. Das Paket `streamlit-calendar` bindet die auf FullCalendar basierende Kalenderoberfläche ein. Die Hauptanwendung übernimmt Navigation und Benutzerverwaltung.
+Die Anwendung nutzt neben Streamlit auch HTML- und CSS-Anpassungen für einzelne Seiten und Widgets. Die Kalenderseite enthält dagegen **keine eigene CSS-Datei und keine benutzerdefinierte CSS-Injektion**. Ihre Darstellung stammt aus Streamlit, FullCalendar und dem Anwendungsthema.
 
-### 1.5 Zwei Projektversionen
+### 1.5 Lokaler Betrieb und Serverbetrieb
 
-| | Version A – lokal | Version B – Server |
+Die Speicherart wird über die Konfiguration ausgewählt. Ein Austausch der Fachseiten ist dafür nicht erforderlich.
+
+| Aspekt | Lokaler Betrieb | Serverbetrieb |
 | :--- | :--- | :--- |
-| Benutzerkonten | nein | ja (E-Mail + Passwort) |
-| Datenhaltung | lokal / Session | Neon (PostgreSQL), pro Benutzer |
-| Folder | lokaler Ordner mit Unterordnern | Supabase Storage (S3-Bucket) |
-| Zugriff von anderem Gerät | nein | ja, gleiches Konto |
-| Teststand | alle Tests wurden hier durchgeführt | [Tests ergänzen] |
-| Calendar | Terminverwaltung mit Speicherung in der Streamlit-Sitzung | Dauerhafte Speicherung pro Benutzerkonto als geplante Ausbaustufe |
+| Benutzerkonten | In der dokumentierten Version vorhanden | Vorhanden |
+| Konten und Dateimetadaten | SQLite | PostgreSQL, beispielsweise Neon |
+| Persönliche Daten | Benutzerbezogene Speicherung in SQLite | Benutzerbezogene Speicherung in PostgreSQL |
+| Dateiinhalte | Lokales Verzeichnis | S3-kompatibler Bucket, hier Supabase |
+| Geräteübergreifender Zugriff | Bei rein lokalem Betrieb nicht vorgesehen | Über dieselbe bereitgestellte Anwendung und dasselbe Konto |
+| Start | Streamlit auf dem eigenen Computer | Streamlit auf einem geeigneten Host |
+| Konfiguration | Lokale Datenbank und lokales Dateisystem | Datenbankadresse und S3-Zugangsdaten |
 
-Für Calendar sind die lokalen Testfälle mit ihren erwarteten Ergebnissen in Kapitel 7.4 und die Tests der Serverausbaustufe in Kapitel 8.4 beschrieben.
+Das bereitgestellte ZIP enthält eine Konfiguration für Datenbank- und S3-Zugriff. Der zusätzliche Windows-Lancer behandelt das lokal aufgetretene Zertifikatsproblem.
 
 ---
 
 ## 2. Build-Anleitung
 
-### Version A (lokal)
+### 2.1 Projektstruktur
 
-1. *Repository klonen:* `git clone https://github.com/[username]/[repo].git`
-2. *Virtuelle Umgebung erstellen:* `python -m venv venv` und aktivieren.
-3. *Abhängigkeiten installieren:* `pip install -r requirements.txt`
-4. *Applikation starten:* `streamlit run app.py`
+Nach dem Entpacken befindet sich das Anwendungsverzeichnis unter:
 
-Beim ersten Start wird der lokale Ordner Folder automatisch erstellt.
-
-**Calendar**
-
-Die Kalenderseite befindet sich unter `pages/1_Calendar.py`. Der Start erfolgt über die Hauptdatei `app.py`, damit die Navigation und die Verbindung zu Home verfügbar sind.
-
-Ausgehend vom Hauptverzeichnis des vorhandenen Projekts:
-
-```powershell
-cd Trinapp_LS/Trinapp_LS
-python -m pip install -r requirements.txt
-python -m streamlit run app.py
+```text
+Trinapp-Last_version_account-server/
+├── Lancer-Trinapp.ps1
+├── LANCEMENT_LOCAL.txt
+├── README.md
+├── UML.drawio
+└── Trinapp_LS/
+    └── Trinapp_LS/
+        ├── app.py
+        ├── auth.py
+        ├── config.py
+        ├── data.py
+        ├── db.py
+        ├── storage.py
+        ├── user_state.py
+        ├── utils.py
+        ├── requirements.txt
+        ├── .streamlit/
+        ├── assets/
+        ├── pages/
+        └── widgets/
 ```
 
-Anschließend die von Streamlit angegebene Adresse öffnen und Calendar im Menü auswählen.
+### 2.2 Installation
 
-Die Kalenderabhängigkeiten sind in `requirements.txt` enthalten:
+Ein Python-Environment wird empfohlen. Für eine neue lokale Installation kann beispielsweise Python 3.12 verwendet werden.
+
+Im Hauptverzeichnis des entpackten Projekts:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r .\Trinapp_LS\Trinapp_LS\requirements.txt
+```
+
+Anschließend in das Anwendungsverzeichnis wechseln und Streamlit starten:
+
+```powershell
+cd .\Trinapp_LS\Trinapp_LS
+..\..\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+Der Start im Anwendungsverzeichnis stellt sicher, dass die dortige Streamlit-Konfiguration verwendet wird.
+
+Die Datei `requirements.txt` enthält insbesondere:
 
 ```text
 streamlit==1.65.0
 streamlit-calendar==1.4.0
 tzdata>=2024.1
+plotly==7.1.0
+sqlalchemy
+psycopg[binary]
+boto3
 ```
 
-Für die lokale Terminverwaltung ist keine Datenbankkonfiguration erforderlich.
+Für Python 3.12 unter Windows sind zusätzlich bestimmte Versionen von pandas und PyArrow festgelegt.
 
-### Version B (Server)
+### 2.3 Lokaler Betrieb mit SQLite und lokalen Dateien
 
-1. Schritte 1–3 wie oben, Branch [version-with-account-and-server] auswählen.
-2. *Neon*: Projekt erstellen, Connection-String kopieren.
-3. *Supabase Storage*: Bucket erstellen, Zugangsdaten kopieren.
-4. Zugangsdaten in `.streamlit/secrets.toml` bzw. `.env` eintragen (nicht in GitHub einchecken, siehe `.gitignore`): [Variablennamen ergänzen].
-5. *Applikation starten:* `streamlit run app.py`
+Für einen vollständig lokalen Betrieb werden keine Cloud-Zugangsdaten benötigt. Die im ZIP vorhandene Cloud-Konfiguration kann durch folgende lokale Werte in `.streamlit/secrets.toml` ersetzt werden:
 
-**Calendar**
+```toml
+DATABASE_URL = "sqlite:///trinapp.db"
+TRINAPP_STORAGE = "local"
+TRINAPP_FOLDER_DIR = "Folder"
+```
 
-Für eine dauerhafte Speicherung muss die Hauptanwendung den Benutzer authentifizieren, dessen Ereignisse laden und Änderungen für dieses Konto speichern.
+Beim ersten Datenbankzugriff werden die Tabellen angelegt. Bei Verwendung des lokalen Speicherbackends wird das Verzeichnis für die Dateiinhalte erstellt.
 
-Die aktuelle Kalenderseite verwendet `st.session_state["events"]`. Das Modul `user_state.py` bietet die Grundlage für eine dauerhafte Speicherung dieser Daten. Die vollständige Kontoanbindung der Kalenderseite gehört zur Serverausbaustufe in Kapitel 8.
+Auch in diesem Betriebsmodus erfolgt der Zugriff über die Registrierung und Anmeldung.
+
+### 2.4 Serverbetrieb mit PostgreSQL und Supabase Storage
+
+Die Serverversion verwendet folgende Konfigurationsnamen:
+
+| Variable | Bedeutung |
+| :--- | :--- |
+| `DATABASE_URL` | Verbindungsadresse der Datenbank |
+| `TRINAPP_STORAGE` | `local` oder `s3` |
+| `TRINAPP_FOLDER_DIR` | Optionales Verzeichnis für lokale Dateiinhalte |
+| `S3_BUCKET` | Name des Buckets |
+| `S3_ENDPOINT_URL` | Adresse der S3-kompatiblen Schnittstelle |
+| `S3_ACCESS_KEY` | Zugriffsschlüssel |
+| `S3_SECRET_KEY` | Geheimer Schlüssel |
+| `S3_REGION` | Region des Speicherdienstes |
+
+Die Werte werden zuerst aus den Umgebungsvariablen und anschließend aus `.streamlit/secrets.toml` gelesen. Eine `.env`-Datei wird vom vorhandenen Code nicht automatisch geladen.
+
+Für den installierten PostgreSQL-Treiber ist eine SQLAlchemy-Verbindungsadresse mit dem Präfix `postgresql+psycopg://` geeignet.
+
+Die Konfiguration enthält Zugangsdaten und gehört nicht in ein öffentliches Repository. Die vorhandene `.gitignore` schließt `.streamlit/secrets.toml` aus.
+
+### 2.5 Windows-Start mit Zertifikatskorrektur
+
+Das ZIP enthält `Lancer-Trinapp.ps1`.
+
+Im Hauptverzeichnis ausführen:
+
+```powershell
+.\Lancer-Trinapp.ps1
+```
+
+Ein bestimmtes Python-Environment kann ausdrücklich ausgewählt werden:
+
+```powershell
+.\Lancer-Trinapp.ps1 -Python ".\.venv\Scripts\python.exe"
+```
+
+Der Lancer:
+
+1. Wählt ein vorhandenes Python-Environment.
+2. Erstellt eine temporäre Zertifikatsdatei aus den Python-Zertifikaten und den von Windows akzeptierten Zertifikaten.
+3. Übergibt diese über `AWS_CA_BUNDLE` an den gestarteten Prozess.
+4. Startet Streamlit auf `http://127.0.0.1:8502`.
+5. Stellt nach dem Beenden die vorherige Umgebungsvariable wieder her und entfernt die temporäre Datei.
+
+Die HTTPS-Prüfung bleibt aktiv. Der Lancer installiert keine Abhängigkeiten und verändert keine globalen Windows-Einstellungen.
 
 ---
 
 ## 3. Kurze Bedienungsanleitung
 
-1. App öffnen (Version B: zuerst Konto erstellen und einloggen).
-2. *Home:* Semesterfortschritt und Tagesaufgaben ansehen.
-3. *Calendar:* Termine anlegen und ansehen.
-4. *Folder:* Klasse → Semester (1–6) → Fach wählen, Ordner anlegen, Dateien hochladen oder herunterladen.
-5. *Grades:* Module, Fächer, Noten und Koeffizienten (%) eintragen; Notensystem FR/CH/DE umrechnen.
-6. *Training Info:* Kontakte, Schulen und Links ansehen.
+### 3.1 Registrierung und Anmeldung
 
-### Calendar – detaillierte Bedienung
+Beim Öffnen der Anwendung werden die Registerkarten **Log in** und **Sign up** angezeigt.
 
-**Ansicht und Navigation**
+Für eine Registrierung werden benötigt:
 
-Mit Month, Week, Day und List wird zwischen den Kalenderansichten gewechselt. Die Pfeile zeigen die vorherige oder nächste Periode. Today führt zum heutigen Datum zurück. Die Woche beginnt am Montag.
+- Eine E-Mail-Adresse im akzeptierten Format.
+- Ein eindeutiger Benutzername mit 3 bis 20 Zeichen.
+- Ein Passwort mit mindestens 8 Zeichen.
+
+Der Benutzername erlaubt Buchstaben, Ziffern sowie Punkt, Unterstrich und Bindestrich.
+
+Nach erfolgreicher Anmeldung erscheinen die Anwendungsseiten. Die Seitenleiste zeigt das aktive Konto und die Schaltfläche **Log out**.
+
+### 3.2 Home
+
+Die Startseite zeigt:
+
+- Das Logo und das aktuelle Datum.
+- Den Semesterfortschritt.
+- Die heutigen Kalenderereignisse.
+
+Sind keine Semestertermine hinterlegt, verweist die Fortschrittsanzeige auf Settings.
+
+Ein Klick auf einen Eintrag unter Today öffnet den entsprechenden Termin im Kalender.
+
+### 3.3 Calendar
+
+**Ansichten und Navigation**
+
+Mit Month, Week, Day und List wird die Ansicht gewechselt. Die Pfeile ändern die angezeigte Periode; Today führt zum heutigen Datum zurück.
 
 **Termin erstellen**
 
 1. New event wählen, auf ein Datum klicken oder einen Zeitraum markieren.
-2. Einen Titel eingeben.
-3. Start- und Enddatum sowie die Uhrzeiten festlegen.
-4. Für ganztägige Ereignisse All day aktivieren.
-5. Bei Bedarf eine Farbe und eine Beschreibung ergänzen.
-6. Mit Save speichern oder mit Cancel abbrechen.
+2. Titel, Start und Ende eingeben.
+3. Uhrzeiten festlegen oder All day aktivieren.
+4. Farbe und Beschreibung ergänzen.
+5. Mit Save speichern.
 
-Der Titel darf nicht leer sein oder ausschließlich aus Leerzeichen bestehen. Bei Ereignissen mit Uhrzeit muss das Ende nach dem Beginn liegen.
+Ein leerer Titel und eine Endzeit vor oder gleich der Startzeit werden im Formular abgelehnt.
 
-**Ganztägige Ereignisse**
+**Bearbeiten und Löschen**
 
-Bei aktiviertem All day werden die Uhrzeitfelder ausgeblendet. Die gewählten Start- und Endtage sind eingeschlossen. So können sowohl eintägige als auch mehrtägige Ereignisse angelegt werden.
+Ein Klick auf einen Termin öffnet das Bearbeitungsformular. Ereignisse können zusätzlich verschoben und in ihrer Dauer verändert werden.
 
-**Termin bearbeiten**
-
-Ein Klick auf einen vorhandenen Termin öffnet das vorausgefüllte Formular. Save übernimmt die Änderungen. Termine können außerdem direkt verschoben und durch Ziehen am Rand verlängert oder verkürzt werden.
-
-**Termin löschen**
-
-Delete öffnet eine Rückfrage. Erst Yes, delete entfernt den Termin. Keep event behält ihn bei.
-
-**Formular schließen**
+Delete öffnet eine Rückfrage. Yes, delete entfernt den Termin; Keep event behält ihn bei.
 
 Cancel, die Schaltfläche zum Schließen und die Escape-Taste verwerfen den Formularentwurf.
 
-**Zugriff über Home**
+### 3.4 Folder
 
-Ein Klick auf einen Termin im Widget Today öffnet Calendar in der passenden Tagesansicht mit den zugehörigen Termindetails.
+Die Dateiablage ist gemeinsam für die Benutzer der Anwendung.
 
-**Demonstrationsmodus**
+1. Eine Klasse auswählen.
+2. Ein Semester öffnen.
+3. Bei Bedarf einen Fach- oder Unterordner anlegen.
+4. Dateien über Add files auswählen.
+5. Mit Upload hochladen.
+6. Dateien über Download herunterladen.
 
-Demo data zeigt Beispieldaten an. In diesem Modus können Ereignisse angesehen, aber nicht bearbeitet werden.
+Die Oberfläche zeigt Dateiname, Uploader und Uploaddatum.
+
+Nur der Uploader erhält die Möglichkeit, seine Datei zu löschen. Ein Ordner mit enthaltenen Dateien kann nicht gelöscht werden. Die vorgegebenen Klassen- und Semesterordner sind geschützt.
+
+Ein Dateiname darf innerhalb desselben Ordners nur einmal vorkommen.
+
+**Dateinamen im bereitgestellten ZIP**
+
+Die zusätzliche Behandlung von Unicode-Dateinamen ist ausdrücklich nicht enthalten. Beim verwendeten Cloud-Speicher können Namen wie `Übung_3.pdf` deshalb mit `InvalidKey` abgelehnt werden. Für diesen Stand sind beispielsweise `Uebung_3.pdf` oder `Ubung_3.pdf` zu verwenden.
+
+### 3.5 Grades & Statistics
+
+Die Seite enthält die Registerkarten **Grades**, **Statistics** und **Configure**.
+
+**Grades**
+
+Eine Note wird mit folgenden Angaben erfasst:
+
+- Course.
+- Grade auf der Skala von 0 bis 20.
+- Weight als numerischer Gewichtungsfaktor.
+- Semester.
+
+Die Gewichtung ist ein Faktor und keine Prozentangabe. Im Formular liegt sie zwischen 0,5 und 5.
+
+Einträge können über die zugehörige X-Schaltfläche entfernt werden.
+
+Der Grades converter rechnet anhand einer hinterlegten Tabelle zwischen FR, CH und DE um. Abhängig von der Ausgangsnote kann das Ergebnis einen Wertebereich enthalten.
+
+**Statistics**
+
+Die Seite zeigt:
+
+- Fortschritt von Semester, Studienjahr und Studiengang.
+- Gewichtete Durchschnittswerte.
+- Noten als Balkendiagramm.
+- Ein Radar-Diagramm.
+- Aus dem Kalender abgeleitete Aktivitätsstatistiken.
+
+Die als Study Hours bezeichnete Auswertung zählt im aktuellen Code jedes Ereignis mit Uhrzeit als eine Stunde. Sie berechnet nicht die tatsächliche Dauer aus Beginn und Ende.
+
+**Configure**
+
+Hier werden die Datumsbereiche für die Statistik und die Anzahl abgeschlossener Semester festgelegt. Diese Einstellungen sind von den Semesterterminen der Seite Settings getrennt.
+
+### 3.6 Training Info
+
+Die Seite **About Trinational Mechatronics** enthält:
+
+- Informationen zum Studiengang.
+- Die drei Partnerschulen DHBW Lörrach, FHNW und IUT de Mulhouse.
+- Fotos, Adressen und Kontaktdaten.
+- Links zu Moodle und den offiziellen Internetseiten.
+- Das Studiengangslogo.
+
+Die Inhalte sind im Python-Modul hinterlegt und werden nicht über ein Verwaltungsformular bearbeitet.
+
+### 3.7 Settings
+
+In Settings werden Start und Ende des Semesters für die Fortschrittsanzeige auf Home gespeichert.
+
+Das Ende muss nach dem Beginn liegen. Eine Vorschau zeigt die daraus resultierende Fortschrittsanzeige.
+
+### 3.8 Demo data
+
+Der Schalter Demo data stellt Beispieldaten für Semesterfortschritt, Ereignisse und Noten bereit.
+
+Kalenderbeispiele sind schreibgeschützt; das Hinzufügen und Löschen eigener Noten ist im Demonstrationsmodus deaktiviert.
+
+Der Schalter erzeugt jedoch keine vollständig isolierte Demo-Anwendung: Er ersetzt beispielsweise nicht das gemeinsame Dateisystem von Folder.
 
 ---
 
 ## 4. Releaseplan mit Ausbaustufen
 
-- *Release 0.1 (Sprint 0):*
-  - Projektstruktur auf GitHub, Jira-Projekt, Cahier des charges und Backlog.
-  - „Hello World“ in Streamlit.
-  - **Calendar:** Anforderungen, Kalenderkomponente und gemeinsames Ereignisformat mit Home festlegen.
+| Release | Umfang |
+| :--- | :--- |
+| **0.1 – Vorbereitung** | Anforderungen, Projektstruktur, Entwicklungsumgebung, gemeinsame Schnittstellen und erste Streamlit-Seite. |
+| **0.2 – Lokaler MVP** | Home, Calendar, Folder, Grades & Statistics, Training Info und Settings mit lokalem Datenfluss. |
+| **1.0 – Konten und Serverdienste** | Registrierung, Anmeldung, Datenbank, benutzerbezogene Zustandsverwaltung und S3-Dateispeicher. |
+| **1.0 – Lokales Startpaket** | Ergänzung des Windows-Lancers für das aufgetretene HTTPS-Zertifikatsproblem. |
 
-- *Release 0.2 (Sprint 1 – MVP lokal):*
-  - Alle Seiten (Home, Calendar, Folder, Grades, Training Info) in der lokalen Version.
-  - Folder mit lokalem Dateisystem.
-  - **Calendar:** Vier Ansichten, Terminformular, Validierung, ganztägige Ereignisse, Verschieben, Daueränderung und bestätigte Löschung.
-  - **Calendar/Home:** Heutige Ereignisse anzeigen und den ausgewählten Termin direkt im Kalender öffnen.
+Die dokumentierte Archivversion enthält die Konten- und Serverintegration sowie den zusätzlichen Lancer.
 
-- *Release 1.0 (Sprint 2 – Server):*
-  - Benutzerkonten, Neon-Datenbank, Supabase Storage.
-  - Persistente Daten pro Benutzer, Deployment.
-  - **Calendar:** Geplante Anbindung an Benutzerkonten und dauerhafte Speicherung der Ereignisse.
+Die Bereitstellung auf einem öffentlich erreichbaren Host ist von diesem lokalen Startpaket zu unterscheiden. Ein konkreter öffentlicher Deployment-Endpunkt gehört nicht zum Archiv.
 
 ---
 
 ## 5. User Stories
 
-| ID | User Story | Akzeptanzkriterium | Aufwand (SP) | Prio |
-| :--- | :--- | :--- | :--- | :--- |
-| *US0* | Als Entwicklerteam möchten wir das Projekt initial aufsetzen (GitHub, Jira, Backlog, Streamlit-Grundgerüst), damit wir effizient starten können. | Repository und Jira-Projekt existieren, alle Mitglieder haben Zugriff, die App startet lokal bei allen. | [ ] | Hoch |
-| *US1* | Als Studierende/r möchte ich Dokumente in einer gemeinsamen Ordnerstruktur (Klasse > Semester > Fach) ablegen und finden. | Ordner und Unterordner können erstellt werden; Dateien zeigen Datum und Benutzername. | [ ] | Hoch |
-| *US2* | Als Studierende/r möchte ich meine Noten mit Koeffizienten verwalten und in FR/CH/DE umrechnen. | Gewichteter Durchschnitt stimmt; Umrechnung zwischen den drei Systemen korrekt. | [ ] | Hoch |
-| *US3* | Als Studierende/r möchte ich meine Termine in einem Kalender sehen und verwalten, damit ich meinen Studienalltag organisieren kann. | Termine können erstellt, in vier Ansichten angezeigt, bearbeitet, verschoben und nach Bestätigung gelöscht werden. Ganztägige Ereignisse und der Zugriff über Home werden unterstützt. | **8** | Mittel |
-| *US4* | Als Studierende/r möchte ich Informationen zur Ausbildung und den Partnerschulen abrufen. | Seite zeigt Logo, Kontakte, drei Schulen (Foto, Adresse, Links). | [ ] | Mittel |
-| *US5* | Als Studierende/r möchte ich ein Konto haben, damit meine Daten gespeichert bleiben und ich von jedem Gerät zugreifen kann. | Registrierung und Login funktionieren; Daten sind nach erneutem Login und auf anderem Gerät vorhanden. | [ ] | Hoch |
-| *US6* | Als Studierende/r möchte ich, dass nur der Autor ein Dokument löschen kann. | Nur der Uploader kann sein Dokument löschen; ein Ordner mit Dokumenten kann nicht gelöscht werden. | [ ] | Mittel |
+| ID | User Story | Akzeptanzkriterium | Aufwand SP | Prio |
+| :--- | :--- | :--- | ---: | :--- |
+| US0 | Als Entwicklerteam möchten wir eine gemeinsame Projektgrundlage schaffen. | Struktur, Abhängigkeiten und Startanleitung ermöglichen die lokale Entwicklung. | 5 | Hoch |
+| US1 | Als Studierende/r möchte ich Dokumente in einer gemeinsamen Ordnerstruktur ablegen und finden. | Klassen, Semester und Unterordner sind erreichbar; Dateien können hoch- und heruntergeladen werden. | 8 | Hoch |
+| US2 | Als Studierende/r möchte ich Noten mit Gewichtungen erfassen und Durchschnittswerte ansehen. | Gewichtete Durchschnitte und Diagramme verwenden die erfassten Noten. | 8 | Hoch |
+| US3 | Als Studierende/r möchte ich meine Termine verwalten. | Ereignisse können erstellt, angezeigt, bearbeitet, verschoben und nach Bestätigung gelöscht werden. | 8 | Mittel |
+| US4 | Als Studierende/r möchte ich Informationen zu den Partnerschulen abrufen. | Die Informationsseite zeigt drei Schulen mit Bildern, Kontakten und Links. | 3 | Mittel |
+| US5 | Als Studierende/r möchte ich meine persönlichen Daten mit einem Konto speichern. | Anmeldung lädt die gespeicherten Daten des Kontos; Änderungen werden synchronisiert. | 8 | Hoch |
+| US6 | Als Uploader möchte ich die Kontrolle über das Löschen meiner Dokumente behalten. | Löschmöglichkeit und Datenbanklöschung sind auf den Uploader begrenzt; nicht leere Ordner sind geschützt. | 5 | Mittel |
+| US7 | Als Studierende/r möchte ich auf Home meine heutigen Termine und meinen Semesterfortschritt sehen. | Home verwendet die gespeicherten Semestertermine und Kalenderereignisse. | 3 | Mittel |
+| US8 | Als Studierende/r möchte ich die Semestertermine selbst einstellen. | Gültige Termine werden gespeichert; ungültige Datumsbereiche werden abgelehnt. | 3 | Mittel |
 
-**Ergänzende Akzeptanzkriterien zu US3**
-
-- Das Formular lehnt leere Titel und ungültige Zeitspannen ab.
-- Titel, Zeitraum, Farbe und Beschreibung können geändert werden.
-- Ein Formularabbruch übernimmt keine Änderungen.
-- Ganztägige Ereignisse belegen genau die ausgewählten Tage.
-- Die Löschung erfordert eine zusätzliche Bestätigung.
-- Der Demonstrationsmodus verhindert Änderungen an den Beispieldaten.
-
-**Calendar-Anteil von US5**
-
-| ID | User Story | Akzeptanzkriterium | Aufwand (SP) | Prio |
-| :--- | :--- | :--- | :--- | :--- |
-| US5-CAL | Als angemeldete Person möchte ich meine Termine dauerhaft speichern und auf einem anderen Gerät wiederfinden. | Ereignisse werden pro Konto gespeichert, nach der Anmeldung geladen und zwischen verschiedenen Konten getrennt. | **5** | Hoch |
-
-Die Kalenderfunktion wird mit **8 SP**, ihre Serveranbindung mit **5 SP** geschätzt.
+Die Story Points beschreiben die geschätzte relative Komplexität. Sie sind keine Umrechnung in Arbeitsstunden.
 
 ---
 
-## 6. Dokumentation Sprint 0 (Vorbereitung & Setup)
+## 6. Dokumentation Sprint 0 – Vorbereitung und Setup
 
-Der Sprint 0 schuf die organisatorische und technische Basis.
+### 6.1 Anforderungen und technische Entscheidungen
 
-### Tätigkeiten in Sprint 0
+Die Anwendung wird in Seiten und gemeinsam verwendete Module gegliedert. Dadurch sind Benutzerverwaltung, Datenbankzugriff und Dateispeicherung von den Fachseiten getrennt.
 
-- *Anforderungsanalyse:* Cahier des charges, User Stories, MVP-Umfang.
-- *Schätzung & Priorisierung:* Story Points, Backlog als CSV für Jira.
-- *Infrastruktur-Setup:* GitHub-Repository mit Collaborators, Jira-Projekt.
-- *Lokales Setup:* Repository geklont, Streamlit-App läuft bei allen Mitgliedern.
+Wesentliche Entscheidungen:
 
-**Calendar – Vorbereitung**
+- Streamlit für die Benutzeroberfläche und die Ausführung der Python-Seiten.
+- Gemeinsame Seiteneinrichtung über `utils.setup()`.
+- Gemeinsame Ereignis- und Einstellungsdaten für Home und Calendar.
+- SQLAlchemy für den Austausch zwischen SQLite und PostgreSQL.
+- Eine Storage-Schnittstelle für lokale Dateien und S3.
+- Benutzerbezogene Speicherung der persönlichen Sitzungsdaten.
 
-Die Vorbereitung umfasst die Definition der Bedienaktionen, die Auswahl der Kalenderkomponente und die Abstimmung des Datenformats mit Home.
+### 6.2 Taskliste
 
-Ein Ereignis enthält eine eindeutige ID, einen Titel, Beginn, Ende, eine Kennzeichnung für ganztägige Termine, eine Farbe und eine Beschreibung. Für den Einstieg von Home wird die ID des ausgewählten Ereignisses an Calendar übergeben.
-
-### Ergebnisse des Sprints 0
-
-- *Release-Plan* mit Ausbaustufen.
-- *Dokumentations-Grundgerüst* im Readme.md.
-- *Technische Rahmenbedingungen:* Python + Streamlit, Seitenstruktur (Home, Calendar, Folder, Grades, Training Info, Settings).
-
-| Task-ID | Beschreibung | Aufwand (h) |
-| :--- | :--- | :--- |
-| T0.1 | Erstellung der Anforderungen (User Stories), Schätzen und Priorisieren | [ ] |
-| T0.2 | Jira-Projekt erstellen (Backlog, Sprints) | [ ] |
-| T0.3 | GitHub-Repository erstellen, Collaborators hinzufügen | [ ] |
-| T0.4 | Lokales Klonen und Start der Streamlit-App | [ ] |
-| T0.5 | Release-Plan erstellen | [ ] |
-| T0.6 | Erste Kapitel im Readme.md dokumentieren | [ ] |
-
-**Aufwandsschätzung Calendar**
-
-| Task-ID | Beschreibung | Aufwand (h) |
+| Task-ID | Beschreibung | Aufwand h |
 | :--- | :--- | ---: |
-| CAL0.1 | Anforderungen und Akzeptanzkriterien definieren | 1 |
-| CAL0.2 | Kalenderkomponente und Ansichten auswählen | 1 |
-| CAL0.3 | Ereignisformat und Verbindung zu Home festlegen | 1 |
-| CAL0.4 | Lokale Umgebung und Abhängigkeiten vorbereiten | 1 |
-| **Summe Calendar** | | **4** |
+| T0.1 | Anforderungen und User Stories formulieren | 3 |
+| T0.2 | Backlog und Sprintstruktur vorbereiten | 2 |
+| T0.3 | Repository- und Projektstruktur festlegen | 2 |
+| T0.4 | Python-Environment und Abhängigkeiten vorbereiten | 3 |
+| T0.5 | Releaseplan und Schnittstellen abstimmen | 2 |
+| T0.6 | Datenmodelle und Dokumentationsgrundlage ausarbeiten | 4 |
+| **Summe Sprint 0** | | **16** |
 
-Die Kalenderaufgaben konkretisieren den Kalenderanteil der allgemeinen Vorbereitung und werden bei der Gesamtsumme nicht doppelt gezählt.
+Die organisatorischen Aufgaben bilden eine Planungsschätzung. Das ZIP enthält den Softwarestand, aber keinen vollständigen Jira-Verlauf oder Nachweis einzelner GitHub-Arbeitsschritte.
+
+### 6.3 Ergebnisse
+
+- Eine gemeinsame Seitenstruktur.
+- Definierte Zuständigkeiten der Module.
+- Ein gemeinsames Kalenderformat.
+- Ein Datenmodell für Benutzer, Dateimetadaten und persönliche Daten.
+- Austauschbare Speicherbackends.
 
 ---
 
-## 7. Dokumentation Sprint 1 (Umsetzung MVP – Version A, lokal)
+## 7. Dokumentation Sprint 1 – Umsetzung des MVP
 
-Realisiert wurde die vollständige lokale Version ohne Konto und ohne Server. *Alle Tests wurden an dieser Version durchgeführt.*
+### 7.1 Taskliste
 
-Für den Kalender enthält Kapitel 7.4 die Testfälle mit den erwarteten Ergebnissen.
-
-### 7.1 Taskliste (Schätzung in Stunden)
-
-*US1: Gemeinsame Ordnerstruktur (Folder)*
-
-„Als Studierende/r möchte ich Dokumente in einer gemeinsamen Ordnerstruktur ablegen und finden.“
-
-| Task-ID | Beschreibung | Aufwand (h) |
-| :--- | :--- | :--- |
-| T1.1 | Seite 2_Folder.py: Klassen (Bernoulli … Maxwell) > Semester 1–6 > Fächer, Breadcrumb | [ ] |
-| T1.2 | Ordner und Unterordner erstellen und löschen, lokaler Ordner Folder | [ ] |
-| T1.3 | Datei-Upload mit Datum und Benutzername | [ ] |
-| T1.4 | Lösch-Regeln (nur Autor, kein Löschen nicht-leerer Ordner) | [ ] |
-
-*US2 – US4: Grades, Calendar, Training Info*
-
-| Task-ID | Beschreibung | Aufwand (h) |
-| :--- | :--- | :--- |
-| T1.5 | Seite Grades: Module, Fächer, Koeffizienten, Umrechnung FR/CH/DE | [ ] |
-| T1.6 | Seite Calendar: vier Ansichten, Terminverwaltung und Verbindung zu Home | **20** |
-| T1.7 | Seite Training Info: Logo, Kontakte, drei Schulen (DHBW Lörrach, FHNW Muttenz, IUT Mulhouse) | [ ] |
-| T1.8 | Home: Semesterfortschritt und Tagesaufgaben | [ ] |
-| T1.9 | Tests (manuell und Unit-Tests) und Dokumentation (Diagramme) | [ ] |
-
-**Detaillierung von T1.6 – Calendar**
-
-| Task-ID | Beschreibung | Aufwand (h) |
+| Task-ID | Beschreibung | Aufwand h |
 | :--- | :--- | ---: |
-| T1.6a | Kalenderansichten und Navigation einbinden | 3 |
-| T1.6b | Formular für Erstellung und Bearbeitung implementieren | 5 |
-| T1.6c | Titel, Zeitspanne und ganztägige Ereignisse verarbeiten | 3 |
-| T1.6d | Verschieben und Ändern der Dauer behandeln | 3 |
-| T1.6e | Löschbestätigung und Formularabbruch umsetzen | 2 |
-| T1.6f | Gemeinsames Datenformat und Home-Verknüpfung anbinden | 2 |
-| T1.6g | Demonstrationsmodus und Fehlerbehandlung integrieren | 2 |
-| **Summe T1.6** | | **20** |
+| T1.1 | Home mit Semesterfortschritt und Today-Widget | 8 |
+| T1.2 | Folder mit Navigation, Upload, Download und Löschregeln | 16 |
+| T1.3 | Grades mit Erfassung, Umrechnung, Durchschnitt und Diagrammen | 20 |
+| T1.4 | Calendar mit vier Ansichten und Terminverwaltung | 20 |
+| T1.5 | Training Info mit Bildern, Kontakten und Links | 6 |
+| T1.6 | Settings mit Validierung und Vorschau | 4 |
+| T1.7 | Modulübergreifende Prüfungen und Dokumentation | 10 |
+| **Summe Sprint 1** | | **84** |
 
-**Calendar-Anteil von T1.9**
+### 7.2 UML-Diagramme und Architektur
 
-| Aufgabe | Aufwand (h) |
-| :--- | ---: |
-| Testfälle und Prüfung der Kalenderlogik | 2 |
-| Technische Dokumentation und Diagramme | 2 |
-| **Summe** | **4** |
+#### Modulübersicht
 
-Der geschätzte Kalenderaufwand in Sprint 1 beträgt **24 Stunden**. Die Unteraufgaben von T1.6 sind bereits in dessen 20 Stunden enthalten.
+| Datei oder Verzeichnis | Verantwortung |
+| :--- | :--- |
+| `app.py` | Startseite und Einstiegspunkt |
+| `pages/` | Fachseiten |
+| `widgets/` | Wiederverwendbare Komponenten für Home und Settings |
+| `utils.py` | Seiteneinrichtung, Login-Schranke und Menü |
+| `data.py` | Gemeinsame Ereignisse, Semestertermine und Demonstrationsdaten |
+| `auth.py` | Anmelde- und Registrierungsoberfläche |
+| `db.py` | Datenbankmodelle und Datenbankoperationen |
+| `user_state.py` | Benutzerbezogenes Laden und Speichern der Sitzungsdaten |
+| `storage.py` | Lokaler und S3-kompatibler Dateispeicher |
+| `config.py` | Konfigurationszugriff |
+| `assets/` | Bilder und Logos |
 
-### 7.2 UML-Diagramme
+```mermaid
+flowchart TD
+    Pages["Home und Fachseiten"] --> Utils["utils.setup"]
+    Utils --> Auth["auth.py"]
+    Auth --> State["user_state.py"]
+    Auth --> DB["db.py"]
+    State --> DB
+    Pages --> Data["data.py"]
+    Home["Home-Widgets"] --> Data
+    Folder["Folder"] --> Storage["storage.py"]
+    Folder --> DB
+    Storage --> Local["Lokales Dateisystem"]
+    Storage --> S3["S3 / Supabase"]
+    DB --> SQL["SQLite / PostgreSQL"]
+    DB --> Config["config.py"]
+    Storage --> Config
+```
 
-- *Package-Diagramm:* Module pages/, utils, data, storage, config.
-- *Klassen-/Modulübersicht:* [anpassen an den echten Code]
-- *Sequenzdiagramm:* Datei hochladen → Speicher-Modul → Ordner aktualisieren.
-
-Bsp. Modulübersicht (Ausschnitt, bitte anpassen):
+#### Klassenübersicht der Dateispeicherung
 
 ```mermaid
 classDiagram
-    class App {
-        +setup(page)
-    }
-    class Data {
-        +load()
-        +save()
-    }
     class Storage {
-        +upload(file)
-        +download(path)
-        +delete(path)
-    }
-    class FolderPage {
-        +create_folder(name)
+        +list_dirs(path)
+        +mkdir(path, name)
+        +save(path, name, data)
+        +read(path, name)
+        +delete_file(path, name)
         +delete_folder(path)
+        +download_url(path, name)
     }
-    App --> FolderPage : lädt
-    FolderPage --> Storage : nutzt
-    App --> Data : nutzt
+
+    class LocalStorage {
+        +root
+        -_path(key)
+        -_read(key)
+        -_write(key, data)
+    }
+
+    class S3Storage {
+        +bucket
+        +s3
+        -_pages(prefix, delimiter)
+        -_read(key)
+        -_write(key, data)
+    }
+
+    Storage <|-- LocalStorage
+    Storage <|-- S3Storage
 ```
 
-**Calendar – Modulübersicht**
-
-Der Kalender verwendet Funktionen und Module statt eigener Kalenderklassen. Die Pfade sind relativ zum Anwendungsverzeichnis `Trinapp_LS/Trinapp_LS/`.
-
-| Modul | Verantwortung |
-| :--- | :--- |
-| `pages/1_Calendar.py` | Kalenderdarstellung, Formular, Validierung und Datenadapter |
-| `data.py` | Gemeinsame Ereignisse lesen, Termine eines Tages auswählen und Farben prüfen |
-| `widgets/today.py` | Heutige Termine anzeigen und an Calendar weiterleiten |
-| `utils.py` | Seiteneinrichtung, Menü und Demonstrationsmodus |
-
-```mermaid
-flowchart LR
-    C["pages/1_Calendar.py"] --> F["streamlit-calendar / FullCalendar"]
-    C --> D["data.py"]
-    C --> U["utils.py"]
-    C --> S["session_state events"]
-    D --> S
-    T["widgets/today.py"] --> D
-    T -->|calendar_focus| C
-```
-
-`render_calendar()` verwaltet die Ereignisse, den Formularentwurf und den Komponentenstatus in `st.session_state`. Die Kombination von `key` und `user_id` trennt die Zustände verschiedener Kalenderinstanzen.
-
-Die Kalenderbibliothek übermittelt vier Interaktionstypen:
-
-| Rückmeldung | Verarbeitung |
-| :--- | :--- |
-| `dateClick` | Formular für ein ausgewähltes Datum vorbereiten |
-| `select` | Formular für einen markierten Zeitraum vorbereiten |
-| `eventClick` | Vorhandenes Ereignis öffnen |
-| `eventChange` | Verschiebung oder Änderung der Dauer übernehmen |
-
-Nach der Verarbeitung aktualisiert `st.rerun()` die Oberfläche. Eine Revisionsnummer erneuert die Komponentenschlüssel, damit bereits behandelte Rückmeldungen nicht erneut verarbeitet werden.
-
-**Calendar – Sequenzdiagramm**
+#### Sequenzdiagramm zum Datei-Upload
 
 ```mermaid
 sequenceDiagram
     actor U as Benutzer
-    participant C as Calendar
-    participant V as build_event
-    participant P as persist
-    participant S as Sitzungsspeicherung
-    U->>C: Eingaben mit Save bestätigen
-    C->>V: Titel und Zeitspanne prüfen
-    alt Ungültige Eingabe
-        V-->>C: ValueError
-        C-->>U: Warnung anzeigen
-    else Gültige Eingabe
-        V-->>C: Ereignis zurückgeben
-        C->>P: Aktualisierte Ereignisliste übergeben
-        P->>S: save_calendar_events aufrufen
-        S-->>P: Erfolgreich abgeschlossen
-        P->>P: Internen Ereignisstand aktualisieren
-        C-->>U: Dialog schließen und Kalender aktualisieren
+    participant F as Folder
+    participant S as Storage
+    participant D as Datenbank
+
+    U->>F: Datei auswählen und Upload bestätigen
+    F->>F: Dateinamen prüfen
+    F->>D: Existiert die Datei bereits?
+    alt Name bereits vorhanden
+        D-->>F: Ja
+        F-->>U: Hinweis auf Namenskonflikt
+    else Name frei
+        D-->>F: Nein
+        F->>S: Dateiinhalte speichern
+        F->>D: Metadaten und Uploader speichern
+        alt Metadatenspeicherung schlägt fehl
+            F->>S: Neu gespeicherte Datei entfernen
+            F-->>U: Fehler
+        else Erfolgreich
+            F-->>U: Dateiliste aktualisieren
+        end
     end
 ```
 
+Dateiinhalte und Metadaten liegen in unterschiedlichen Systemen. Die zusätzliche Entfernung der Datei bei fehlgeschlagener Metadatenspeicherung vermindert verwaiste Uploads, bildet aber keine gemeinsame Datenbanktransaktion über beide Systeme.
+
 ### 7.3 Wichtige Code-Snippets
 
+#### Home – Semesterfortschritt
+
 ```python
-# [Platzhalter – durch den echten Code ersetzen]
-def can_delete_folder(folder_path):
-    # Ein Ordner mit Dokumenten darf nicht gelöscht werden
-    return len(list_documents(folder_path)) == 0
+ratio = (today - start).days / (end - start).days
+return min(max(ratio, 0.0), 1.0), max((end - today).days, 0)
 ```
 
-Dieser Code stellt sicher, dass keine Dokumente versehentlich verloren gehen.
+Der Fortschritt wird auf den Bereich von 0 bis 100 Prozent begrenzt. Fehlende oder ungültige Datumsbereiche werden zuvor abgefangen.
 
-**Calendar – Validierung**
+#### Settings – Validierung
+
+```python
+if not start or not end:
+    raise ValueError("Pick both a start and an end date.")
+
+if end <= start:
+    raise ValueError("The end date must come after the start date.")
+```
+
+Nur eine vollständige und aufsteigende Zeitspanne wird übernommen.
+
+#### Calendar – Terminprüfung
 
 ```python
 if not title.strip():
@@ -448,182 +586,236 @@ if end <= start:
     raise ValueError("The end must be after the start.")
 ```
 
-`build_event()` verhindert dadurch die Übernahme eines Termins ohne Titel oder ohne positive Dauer. Neue Ereignisse erhalten eine mit `uuid4()` erzeugte ID. Beim Bearbeiten bleibt die vorhandene ID erhalten.
+Neue Termine erhalten eine UUID. Beim Bearbeiten bleibt die bestehende ID erhalten.
 
-**Calendar – gemeinsames Ereignisformat**
+Das gemeinsame Format lautet:
 
 ```python
 {
     "id": "event-1",
     "title": "Python revision",
-    "start": "2026-11-25T09:00:00",
-    "end": "2026-11-25T10:00:00",
+    "start": "2026-11-27T09:00:00",
+    "end": "2026-11-27T10:00:00",
     "all_day": False,
     "color": "#357565",
     "description": "Prepare exercises"
 }
 ```
 
-`get_calendar_events()` übersetzt das gemeinsame Format für FullCalendar. Dabei wird `all_day` zu `allDay`; die Beschreibung wird in `extendedProps["description"]` übergeben.
+Die Kalenderadapter übersetzen `all_day` in `allDay` und die Beschreibung in `extendedProps`.
 
-`save_calendar_events()` führt die umgekehrte Umwandlung durch und schreibt die sieben gemeinsamen Felder in `st.session_state["events"]`. Die Farbe wird mit `data.safe_color()` geprüft.
+Bei ganztägigen Ereignissen ist das gespeicherte Ende exklusiv. Ein Ereignis ausschließlich am 27. November erhält daher das Enddatum 28. November.
 
-**Calendar – ganztägige Ereignisse und Zeitzone**
-
-FullCalendar verwendet ein exklusives Enddatum. Ein Ereignis ausschließlich am 25. November wird beispielsweise so gespeichert:
+#### Grades – gewichteter Durchschnitt
 
 ```python
-{
-    "start": "2026-11-25",
-    "end": "2026-11-26",
-    "allDay": True
-}
+def weighted_avg(df):
+    total_w = df["weight"].sum()
+    return round(
+        (df["grade"] * df["weight"]).sum() / total_w,
+        2,
+    ) if total_w else 0
 ```
 
-Das Formular zeigt einschließlich gewählte Tage und addiert beim Speichern einen Tag zum Enddatum.
+Beispiel:
 
-Zeitstempel mit Zeitzone werden durch `parse_date()` nach Europe/Paris umgerechnet. Die Browserzeitzone muss dazu passen, um Zeitverschiebungen zu vermeiden.
+```text
+Note 12 mit Gewicht 1
+Note 16 mit Gewicht 3
 
-**Calendar – Einbindung in die Hauptanwendung**
+Durchschnitt = (12 × 1 + 16 × 3) / (1 + 3)
+             = 15
+```
+
+Die aktuelle Implementierung verwendet Kursnoten und Gewichtungsfaktoren. Eine eigenständige Hierarchie aus Modulen und Unterfächern mit Prozentkoeffizienten gehört nicht zu diesem Datenmodell.
+
+#### Grades – Umrechnung
+
+Die Umrechnung erfolgt über `CONVERSION_TABLE`. `convert_grade()` sucht die nächstgelegenen passenden Tabellenzeilen.
+
+Referenzpunkte der Implementierung sind:
+
+| Frankreich | Schweiz | Deutschland |
+| ---: | ---: | ---: |
+| 10 / 20 | 4,0 | 4,0 |
+| 20 / 20 | 6,0 | 1,0 |
+
+Die Tabelle ist eine im Programm hinterlegte Zuordnung. Sie wird nicht als automatisch bestätigte offizielle Umrechnungsregel der Partnerschulen behandelt.
+
+#### Folder – Schutz nicht leerer Ordner
 
 ```python
-render_calendar(
-    events=get_calendar_events(),
-    save_events=save_calendar_events,
-    key="trinapp-demo" if data.demo_enabled() else "trinapp",
-    focus_event=st.session_state.pop("calendar_focus", None),
-    sync=True,
-    read_only=data.demo_enabled(),
-)
+if not path:
+    raise ValueError("Cannot delete the root folder.")
+
+key = self._key(path)
+
+if self._has_files(key):
+    raise ValueError("The folder is not empty.")
+
+self._rmdir(key)
 ```
 
-`focus_event` öffnet den von Home ausgewählten Termin. `sync=True` übernimmt bei erneuter Skriptausführung Änderungen aus der gemeinsamen Ereignisliste. `read_only` deaktiviert die Bearbeitung im Demonstrationsmodus.
+Die Oberfläche prüft zusätzlich die Dateimetadaten. Das Storage-Modul kontrolliert, ob tatsächlich Dateien enthalten sind.
 
-Die interne Funktion `persist()` ruft zuerst den Speichercallback auf. Bei einer Ausnahme erscheint eine Fehlermeldung und der interne Ereignisstand bleibt unverändert. In der aktuellen Integration schreibt der Callback in die Sitzung.
+#### Training Info – Darstellung
+
+Die Informationsseite verwendet strukturierte Einträge in `SCHOOLS`. Jeder Eintrag enthält Name, Land, Foto, Beschreibung, Adresse, Kontakte und Links.
+
+`render_school()` stellt diese Informationen dar. Bilder werden auf ein gemeinsames Format zugeschnitten. Fehlende Bilder führen zu einem Ersatztext.
 
 ### 7.4 Herleitung der Testfälle
 
-| ID | Akzeptanzkriterium | Testfall | Resultat |
+Die folgenden Abnahmekriterien ergeben sich aus den User Stories.
+
+| ID | Bereich | Testfall | Erwartetes Ergebnis |
 | :--- | :--- | :--- | :--- |
-| *C1.1* | Unterordner können erstellt werden | Ordner „Semester 1 / Mathe“ anlegen | Ordner erscheint |
-| *C1.2* | Datei zeigt Datum und Benutzername | Datei hochladen | Beide Angaben sichtbar |
-| *C1.3* | Nicht-leerer Ordner nicht löschbar | Ordner mit Datei löschen | Löschen wird verweigert |
-| *C1.4* | Gewichteter Durchschnitt korrekt | Noten mit Koeffizienten eintragen | Durchschnitt stimmt |
-| *C1.5* | Umrechnung der Noten | Note FR → CH → DE | Werte korrekt |
-
-**Calendar – Testfälle und erwartete Ergebnisse**
-
-| ID | Akzeptanzkriterium | Testfall | Erwartetes Ergebnis |
-| :--- | :--- | :--- | :--- |
-| C1.6 | Ansichten verfügbar | Month, Week, Day und List öffnen | Ereignisse erscheinen in der ausgewählten Ansicht. |
-| C1.7 | Navigation funktioniert | Pfeile und Today wählen | Die Periode wechselt; Today führt zum heutigen Datum zurück. |
-| C1.8 | Termin erstellen | „Python revision“ von 09:00 bis 10:00 speichern | Der Termin erscheint mit den eingegebenen Werten. |
-| C1.9 | Titel erforderlich | Titel nur aus Leerzeichen speichern | Warnung erscheint; kein Termin wird angelegt. |
-| C1.10 | Zeitspanne gültig | Ende gleich oder vor Beginn setzen | Das Formular verweigert die Speicherung. |
-| C1.11 | Bearbeitung möglich | Titel, Farbe und Beschreibung ändern | Die gemeinsamen Daten enthalten die neuen Werte. |
-| C1.12 | Verschieben möglich | Termin auf einen anderen Tag ziehen | Beginn und Ende werden angepasst. |
-| C1.13 | Daueränderung möglich | Termin durch Ziehen am Rand verlängern | Die Endzeit wird aktualisiert. |
-| C1.14 | Abbrechen möglich | Titel ändern und Cancel wählen | Der ursprüngliche Termin bleibt unverändert. |
-| C1.15 | Löschung bestätigen | Delete und Keep event wählen | Der Termin bleibt erhalten. |
-| C1.16 | Termin löschen | Delete und Yes, delete wählen | Der Termin wird aus den gemeinsamen Daten entfernt. |
-| C1.17 | Ganztägige Ereignisse | Einen einzelnen und mehrere ganze Tage speichern | Genau die ausgewählten Tage werden belegt. |
-| C1.18 | Home-Verknüpfung | Heutigen Termin in Today auswählen | Calendar öffnet Tagesansicht und Termindetails. |
-| C1.19 | Schreibgeschützte Demo | Demo data aktivieren | Beispiele erscheinen; Änderungen sind deaktiviert. |
-| C1.20 | Fehlerbehandlung | Speichercallback in einer Testumgebung fehlschlagen lassen | Fehlermeldung erscheint; interner Ereignisstand bleibt erhalten. |
-| C1.21 | Zeitzonenumrechnung | UTC-Zeitstempel für Sommer und Winter verarbeiten | Die Umrechnung berücksichtigt Europe/Paris und die Zeitumstellung. |
-
-Die eigenständige Modulvariante enthält automatisierte Tests in `projet/test_calendrier.py`. Diese prüfen Datumsumrechnung, Validierung und simulierte Interaktionen. Sie verwenden die separate Datei `calendrier.py` und eine nachgebildete Kalenderkomponente. Die Prüfung der integrierten Seite umfasst ergänzend die tatsächlichen Browserinteraktionen.
+| C1.1 | Home | Einen gültigen Semesterzeitraum hinterlegen | Fortschritt und verbleibende Tage erscheinen. |
+| C1.2 | Home | Einen Zeitpunkt vor beziehungsweise nach dem Semester betrachten | Fortschritt ist auf 0 beziehungsweise 100 Prozent begrenzt. |
+| C1.3 | Home/Calendar | Heutigen Termin in Today auswählen | Calendar öffnet den passenden Tag und die Details. |
+| C1.4 | Calendar | Gültigen Termin erstellen | Ereignis erscheint mit den eingegebenen Werten. |
+| C1.5 | Calendar | Leeren Titel speichern | Warnung erscheint; kein Termin wird angelegt. |
+| C1.6 | Calendar | Ende gleich oder vor Beginn setzen | Das Formular lehnt die Eingabe ab. |
+| C1.7 | Calendar | Ereignis bearbeiten, verschieben oder verlängern | Die gemeinsamen Ereignisdaten werden aktualisiert. |
+| C1.8 | Calendar | Löschung zunächst abbrechen, anschließend bestätigen | Erst die Bestätigung entfernt das Ereignis. |
+| C1.9 | Calendar | Ganztägigen Termin speichern | Genau die ausgewählten Tage werden belegt. |
+| C1.10 | Folder | Unterordner erstellen | Ordner erscheint in der Navigation. |
+| C1.11 | Folder | Datei mit unterstütztem Namen hochladen | Dateiname, Datum und Uploader erscheinen. |
+| C1.12 | Folder | Identischen Dateinamen im selben Ordner erneut verwenden | Upload wird mit einem Hinweis abgelehnt. |
+| C1.13 | Folder | Nicht leeren Ordner löschen | Löschung wird verhindert. |
+| C1.14 | Grades | Noten 12 × 1 und 16 × 3 erfassen | Gewichteter Durchschnitt beträgt 15 / 20. |
+| C1.15 | Grades | Französische Note 20 umrechnen | Ergebnis entspricht CH 6,0 und DE 1,0. |
+| C1.16 | Grades | Note ohne Kursnamen hinzufügen | Hinweis erscheint; kein Eintrag wird angelegt. |
+| C1.17 | Settings | Ende vor Beginn speichern | Fehlermeldung erscheint. |
+| C1.18 | Training Info | Informationsseite öffnen | Drei Schulen, Bilder, Kontakte und Links werden dargestellt. |
+| C1.19 | Demo | Demonstrationsdaten aktivieren | Home, Calendar und Grades verwenden Beispieldaten; Kalenderbearbeitung ist deaktiviert. |
 
 ---
 
-## 8. Dokumentation Sprint 2 (Umsetzung Ausbaustufen – Version B, Server)
+## 8. Dokumentation Sprint 2 – Konten, Datenbank und Cloud-Speicher
 
-Der Fokus liegt auf *Benutzerkonten, Datenbank und Cloud-Speicher*.
+### 8.1 Taskliste
 
-### 8.1 Taskliste (Schätzung in Stunden)
-
-*US5/US6: Konten und persistente Daten*
-
-„Als Studierende/r möchte ich ein Konto, damit meine Daten gespeichert bleiben und ich von jedem Gerät zugreifen kann.“
-
-| Task-ID | Beschreibung | Aufwand (h) |
-| :--- | :--- | :--- |
-| T2.1 | Neon-Datenbank einrichten (Tabelle users), Verbindung per psycopg | [ ] |
-| T2.2 | Registrierung und Login (auth.py), Login-Pflicht auf allen Seiten über utils.setup | [ ] |
-| T2.3 | Speicherung der Benutzerdaten (Notizen, Noten, Termine, Einstellungen) pro Konto (user_state.py, data.py) | [ ] |
-| T2.4 | Supabase Storage für den Folder (Upload und Download) | [ ] |
-| T2.5 | Branch-Merge (Pull Request #3), Konfliktlösung | [ ] |
-| T2.6 | Deployment, [Session-Cookie, Einladungscode – optional] | [ ] |
-| T2.7 | Tests mit Konten und Dokumentation | [ ] |
-
-**Calendar – geplante Serveranbindung**
-
-`user_state.py` berücksichtigt bereits die Ereignisliste unter dem Schlüssel `events`. Die aktuelle Kalenderseite verwendet jedoch den Standardwert `user_id="session"` und ruft keine eigene Login-Prüfung auf.
-
-| Task-ID | Beschreibung | Aufwand (h) |
+| Task-ID | Beschreibung | Aufwand h |
 | :--- | :--- | ---: |
-| CAL2.1 | Zugriff auf Calendar durch die Benutzeranmeldung schützen | 1 |
-| CAL2.2 | Ereignisse des Kontos laden und Benutzer-ID übergeben | 2 |
-| CAL2.3 | Änderungen dauerhaft speichern und Speicherfehler behandeln | 2 |
-| CAL2.4 | Kalenderzustände beim Kontowechsel trennen | 1 |
-| CAL2.5 | Wiederanmeldung, Gerätewechsel und Datenisolation prüfen | 2 |
-| **Summe Calendar** | | **8** |
+| T2.1 | Datenbankmodelle und Verbindung für SQLite/PostgreSQL | 4 |
+| T2.2 | Registrierung, Anmeldung und Abmeldung | 6 |
+| T2.3 | Benutzerbezogenes Laden und Synchronisieren persönlicher Daten | 6 |
+| T2.4 | S3-Speicher für Upload, Download und Ordnerverwaltung | 6 |
+| T2.5 | Integration der Seiten und Speicherkomponenten | 4 |
+| T2.6 | Windows-Lancer mit lokaler Zertifikatskonfiguration | 2 |
+| T2.7 | Prüfungen der Konten- und Speicherlogik sowie Dokumentation | 8 |
+| **Summe Sprint 2** | | **36** |
 
-Diese Aufgaben konkretisieren den geplanten Kalenderanteil der Serverintegration.
+### 8.2 Datenmodell und Sequenzdiagramme
 
-### 8.2 UML-Diagramme
+#### Datenmodell
 
-- *Package-Diagramm:* Ergänzung der Pakete auth, db (Neon), storage (Supabase).
-- *Sequenzdiagramm:* Login → Wiederherstellen des Zustands aus der Datenbank → Speichern bei jeder Ausführung.
+Die Datenbank enthält drei Tabellen:
+
+| Tabelle | Inhalt |
+| :--- | :--- |
+| `users` | ID, E-Mail, Benutzername, Passwort-Hash und Erstellungsdatum |
+| `files` | Ordnerpfad, Dateiname, Größe, Uploader und Uploaddatum |
+| `user_data` | Benutzerbezogene JSON-Werte für persönliche Anwendungsdaten |
 
 ```mermaid
-sequenceDiagram
-    participant U as Benutzer
-    participant A as Streamlit-App
-    participant N as Neon (DB)
-    participant S as Supabase Storage
-    U->>A: Login (E-Mail, Passwort)
-    A->>N: Zugangsdaten prüfen
-    N-->>A: Benutzer + gespeicherter Zustand
-    U->>A: Datei hochladen (Folder)
-    A->>S: Datei speichern
-    A->>N: Metadaten (Datum, Benutzername)
+erDiagram
+    USERS ||--o{ FILES : uploads
+    USERS ||--o{ USER_DATA : owns
+
+    USERS {
+        int id PK
+        string email UK
+        string username UK
+        string password_hash
+        datetime created_at
+    }
+
+    FILES {
+        int id PK
+        string folder
+        string name
+        bigint size
+        int uploader_id FK
+        datetime created_at
+    }
+
+    USER_DATA {
+        int user_id PK,FK
+        string key PK
+        text value
+    }
 ```
 
-**Calendar – Zielablauf der Serverintegration**
+Die Kombination aus Ordnerpfad und Dateiname ist eindeutig.
+
+`user_data` verwendet die Kombination aus Benutzer-ID und Datenschlüssel als Primärschlüssel.
+
+#### Anmeldung und Datenwiederherstellung
 
 ```mermaid
 sequenceDiagram
     actor U as Benutzer
-    participant A as Hauptanwendung
-    participant C as Calendar
-    participant N as Benutzerdatenbank
-    U->>A: Anmelden
-    A->>A: Identität prüfen
-    A->>N: Ereignisse dieses Kontos laden
-    N-->>A: Gespeicherte Ereignisse
-    A->>C: Ereignisse und Benutzer-ID übergeben
-    U->>C: Termin ändern
-    C->>A: Aktualisierte Ereignisliste übergeben
-    A->>N: Ereignisse dieses Kontos speichern
-    N-->>A: Speicherergebnis
+    participant P as Anwendungsseite
+    participant S as utils.setup
+    participant A as auth
+    participant US as user_state
+    participant D as Datenbank
+
+    U->>P: Seite öffnen
+    P->>S: setup aufrufen
+    S->>A: require_login
+    alt Keine aktive Anmeldung
+        A-->>U: Log in / Sign up anzeigen
+    else Angemeldet
+        A->>US: restore(user)
+        US->>D: Gespeicherte Benutzerwerte laden
+        D-->>US: Persönliche Daten
+        US-->>A: Sitzungszustand wiederhergestellt
+        A->>US: sync(user)
+        US->>D: Geänderte Werte speichern
+        A-->>S: Benutzer zurückgeben
+        S-->>P: Seite freigeben
+    end
 ```
 
-Die Hauptanwendung übernimmt Authentifizierung und Datenzugriff. Der Kalender erhält die Ereignisse des jeweiligen Kontos und übergibt Änderungen an die Speicherlogik.
+#### Einbindung des Kalenders
+
+Die Kalenderseite ruft `setup("Calendar")` auf. In dieser ZIP-Version führt `setup()` die Login-Prüfung und die Benutzerzustandsverwaltung aus.
+
+Die Kalenderereignisse sind deshalb bereits in den benutzerbezogenen Speicherablauf eingebunden. Eine zusätzliche direkte Anmeldung innerhalb der Kalenderseite ist dafür nicht erforderlich.
+
+Der interne Kalenderparameter `user_id` verwendet weiterhin den Standardwert `"session"`. Die Kontentrennung erfolgt hier durch den gemeinsamen Login-Ablauf und das Leeren der Sitzung bei der Abmeldung.
 
 ### 8.3 Wichtige Code-Snippets
 
+#### Gemeinsame Login-Schranke
+
 ```python
-# [Platzhalter – durch den echten Code ersetzen]
-# Zustand beim Login aus der Datenbank wiederherstellen,
-# bei jeder Ausführung zurückschreiben
-restore_user_state(user_id)
-sync_user_state(user_id)
+def setup(title):
+    st.set_page_config(page_title=title, layout="wide")
+    user = require_login()
 ```
 
-**Calendar – vorhandene Speichergrundlage**
+Alle Fachseiten verwenden diese gemeinsame Einrichtung. Ohne Anmeldung zeigt `require_login()` das Loginformular und beendet den weiteren Seitenaufbau mit `st.stop()`.
 
-Die Ereignisliste ist in `user_state.py` bereits berücksichtigt:
+#### Passwortspeicherung
+
+```python
+salt = salt or secrets.token_bytes(16)
+digest = hashlib.scrypt(password.encode(), salt=salt, **SCRYPT)
+```
+
+Passwörter werden mit scrypt und einem zufälligen Salt verarbeitet. Der gespeicherte Wert enthält nicht das Klartextpasswort.
+
+Die Prüfung verwendet einen zeitkonstanten Vergleich:
+
+```python
+return hmac.compare_digest(expected.hex(), digest)
+```
+
+#### Persönliche Daten
 
 ```python
 PERSISTED_KEYS = (
@@ -635,75 +827,156 @@ PERSISTED_KEYS = (
 )
 ```
 
-Die vorhandenen Funktionen `restore(user)` und `sync(user)` dienen dem Laden und Speichern der benutzerbezogenen Daten.
+`restore(user)` lädt die gespeicherten Werte einmal pro Anmeldung. `sync(user)` vergleicht den aktuellen Zustand mit dem letzten gespeicherten Stand und schreibt Änderungen in die Datenbank.
 
-Der Kalender stellt mit `save_events` eine Schnittstelle für die aktualisierte Ereignisliste bereit. Die Hauptanwendung übernimmt Authentifizierung, Zugriffsprüfung und dauerhafte Speicherung. Der Parameter `user_id` trennt den internen Komponentenstatus, ersetzt jedoch keine Zugriffskontrolle.
+Datumswerte werden vor der JSON-Speicherung gekennzeichnet und beim Laden wieder in Python-Datumsobjekte umgewandelt.
 
-Bei einer erst im nächsten Skriptdurchlauf ausgeführten Datenbanksynchronisierung wird ein Speicherfehler nicht automatisch an den zuvor abgeschlossenen Kalendercallback zurückgemeldet. Die Serverintegration muss diesen Ablauf bei der Fehlerbehandlung berücksichtigen.
+Der Schlüssel `notes` ist vorbereitet. Eine eigenständige Notes-Seite ist im ZIP jedoch nicht enthalten.
 
-### 8.4 Herleitung der Testfälle
+#### Löschberechtigung für Dateimetadaten
 
-| ID | Akzeptanzkriterium | Testfall | Resultat |
-| :--- | :--- | :--- | :--- |
-| *C2.1* | Konto kann erstellt werden | Registrierung mit E-Mail und Passwort | Eintrag in Tabelle users |
-| *C2.2* | Seiten nur mit Login erreichbar | Seite ohne Login öffnen | Weiterleitung zum Login |
-| *C2.3* | Daten bleiben erhalten | Ausloggen, wieder einloggen | Daten vorhanden |
-| *C2.4* | Zugriff von anderem Gerät | Gleiches Konto auf zweitem Gerät | Gleiche Daten |
-| *C2.5* | Dateien in der Cloud | Datei hochladen und herunterladen | Datei identisch |
+```python
+result = conn.execute(
+    delete(files).where(
+        files.c.folder == folder,
+        files.c.name == name,
+        files.c.uploader_id == user_id,
+    )
+)
+```
 
-**Calendar – Testfälle der Serverausbaustufe**
+Die Datenbankoperation berücksichtigt den Uploader. Die Benutzeroberfläche zeigt die Löschschaltfläche ebenfalls nur dem Eigentümer des Uploads.
 
-| ID | Akzeptanzkriterium | Testfall | Erwartetes Ergebnis |
-| :--- | :--- | :--- | :--- |
-| C2.6 | Anmeldung erforderlich | Calendar ohne angemeldetes Konto öffnen | Der Zugriff auf persönliche Kalenderdaten wird verhindert. |
-| C2.7 | Termine bleiben erhalten | Termin speichern, abmelden und erneut anmelden | Der gespeicherte Termin wird wieder geladen. |
-| C2.8 | Daten pro Konto getrennt | Zwei unterschiedliche Testkonten verwenden | Jedes Konto erhält ausschließlich seine eigenen Ereignisse. |
-| C2.9 | Gerätewechsel möglich | Dasselbe Konto auf einem zweiten Gerät öffnen | Gespeicherte Termine sind verfügbar. |
-| C2.10 | Löschung dauerhaft | Termin löschen und erneut anmelden | Der gelöschte Termin erscheint nicht erneut. |
-| C2.11 | Änderungen dauerhaft | Titel und Uhrzeit ändern und eine neue Sitzung öffnen | Die zuletzt gespeicherten Werte werden angezeigt. |
-| C2.12 | Kontowechsel sicher | Von Konto A zu Konto B wechseln | Ereignisse und Entwürfe von Konto A erscheinen nicht in Konto B. |
+#### Auswahl des Dateispeichers
+
+```python
+if str(cfg("TRINAPP_STORAGE", "local")).lower() == "s3":
+    return S3Storage(...)
+```
+
+Die Speicherimplementierung wird über die Konfiguration ausgewählt. Die Folder-Seite verwendet dieselbe Schnittstelle für beide Backends.
+
+### 8.4 Tests und Ergebnisse
+
+#### Automatisierte lokale Prüfungen
+
+Für diese Dokumentation wurden **16 lokale Prüfungen erfolgreich ausgeführt**. Die Funktionen stammen aus dem dokumentierten ZIP. Datenbankprüfungen verwendeten eine SQLite-Datenbank im Arbeitsspeicher und keine produktiven Konten.
+
+| Prüfbereich | Ergebnis |
+| :--- | :--- |
+| Syntax der 16 Python-Dateien | Erfolgreich |
+| Validierung und Speicherung der Semestertermine | Erfolgreich |
+| Begrenzung des Semesterfortschritts | Erfolgreich |
+| Exklusives Enddatum ganztägiger Ereignisse | Erfolgreich |
+| Kalenderprüfung und Erhalt vorhandener IDs | Erfolgreich |
+| Sommer- und Winterzeitumrechnung | Erfolgreich |
+| Gewichteter Notendurchschnitt | Erfolgreich |
+| Referenzwerte der Notenumrechnung | Erfolgreich |
+| Registrierung und Anmeldung | Erfolgreich |
+| Ablehnung ungültiger Kontodaten | Erfolgreich |
+| Eindeutigkeit von E-Mail und Benutzername | Erfolgreich |
+| Passwort-Hash und Passwortprüfung | Erfolgreich |
+| Benutzerbezogene Datentrennung | Erfolgreich |
+| Dateiduplikate und Uploader-Löschregel | Erfolgreich |
+| Serialisierung von Datumswerten | Erfolgreich |
+| Synchronisierung und Wiederherstellung des Benutzerzustands | Erfolgreich |
+
+Diese Prüfungen bestätigen die getestete Logik. Die vollständige Browserbedienung und der geräteübergreifende Betrieb werden durch die folgenden Integrationsszenarien beschrieben.
+
+#### Integrationstests mit erwarteten Ergebnissen
+
+| ID | Testfall | Erwartetes Ergebnis |
+| :--- | :--- | :--- |
+| C2.1 | Geschützte Seite ohne Anmeldung öffnen | Loginformular erscheint; Fachinhalt bleibt gesperrt. |
+| C2.2 | Mit falschem Passwort anmelden | Anmeldung wird mit einer Fehlermeldung abgelehnt. |
+| C2.3 | Ereignis speichern, abmelden und erneut anmelden | Gespeichertes Ereignis wird wiederhergestellt. |
+| C2.4 | Zwischen zwei Benutzerkonten wechseln | Persönliche Noten, Ereignisse und Einstellungen werden getrennt geladen. |
+| C2.5 | Dasselbe Konto auf einem zweiten Gerät verwenden | Die bereits gespeicherten Daten werden geladen. |
+| C2.6 | Datei mit unterstütztem Namen hoch- und herunterladen | Inhalt der heruntergeladenen Datei entspricht dem Upload. |
+| C2.7 | Als anderer Benutzer eine Datei ansehen | Download ist möglich; die Löschschaltfläche fehlt. |
+| C2.8 | Datei als Uploader löschen | Dateiinhalte und Metadaten werden entfernt. |
+| C2.9 | Datenbankspeicherung unterbrechen | Eine Speichermeldung erscheint; die Synchronisierung kann beim nächsten Durchlauf erneut versuchen zu speichern. |
+| C2.10 | Windows-Lancer mit AVG-HTTPS-Prüfung verwenden | Der S3-Zugriff verwendet die bereitgestellte Zertifikatsliste bei aktivierter HTTPS-Prüfung. |
+
+### 8.5 Aufgetretene Probleme und Lösungen
+
+**HTTPS-Zertifikatsprüfung**
+
+Beim lokalen S3-Zugriff trat `CERTIFICATE_VERIFY_FAILED` auf. Die Untersuchung zeigte, dass AVG die Verbindung mit einem eigenen Zertifikat prüfte. Windows akzeptierte dessen Stammzertifikat, die verwendete Python-Zertifikatsliste jedoch nicht.
+
+Der zusätzliche Lancer stellt dem gestarteten Prozess eine kombinierte Zertifikatsliste bereit. Ein anschließender lesender Speicherzugriff lieferte HTTP 200.
+
+**Nicht unterstützte Dateinamen**
+
+Der Upload von `Übung_3.pdf` wurde vom Cloud-Speicher mit `InvalidKey` abgelehnt.
+
+Die entwickelte zusätzliche Namensbehandlung wurde auf Wunsch nicht in das dokumentierte ZIP übernommen. Der Softwarestand behält daher diese Einschränkung bei.
+
+**Unterschiedliche Einstellungen für Home und Statistics**
+
+Home verwendet die Semestertermine aus `settings`. Die Statistikseite verwendet ihre eigene Konfiguration in `stats_config`. Änderungen in einem Bereich übernehmen deshalb nicht automatisch die Termine des anderen Bereichs.
 
 ---
 
-## 9. Optional: Sprint 3 (Abschluss)
+## 9. Abschluss und Ausblick
 
-[Settings-Seite, Deployment, Finitionen, Dokumentation abschliessen.]
+### 9.1 Abschlussarbeiten
 
-**Calendar – Abschluss**
-
-Die Abschlussphase umfasst die Prüfung der integrierten Bedienung, der Navigation zwischen Home und Calendar sowie die abschließende Durchsicht der technischen Dokumentation.
-
-| Task-ID | Beschreibung | Aufwand (h) |
+| Task-ID | Beschreibung | Aufwand h |
 | :--- | :--- | ---: |
-| CAL3.1 | Abschließende Prüfung von Formular, Navigation und Home-Verknüpfung | 1 |
-| CAL3.2 | Dokumentation und abschließende Durchsicht | 1 |
-| **Summe Calendar** | | **2** |
+| T3.1 | Modulübergreifende Abnahme und Prüfung der Navigation | 4 |
+| T3.2 | Dokumentation und Diagramme abschließen | 6 |
+| T3.3 | Installation und Startpaket prüfen | 4 |
+| T3.4 | Abschließende Durchsicht und Übergabe | 2 |
+| **Summe Abschluss** | | **16** |
 
-**Gesamte Aufwandsschätzung Calendar**
+### 9.2 Gesamte Aufwandsschätzung
 
-| Bereich | Aufwand (h) |
+| Phase | Aufwand h |
 | :--- | ---: |
-| Vorbereitung | 4 |
-| Lokale Implementierung | 20 |
-| Tests und Dokumentation | 4 |
-| Geplante Serverintegration | 8 |
-| Abschluss | 2 |
-| **Gesamt** | **38** |
+| Vorbereitung und Setup | 16 |
+| MVP und Fachseiten | 84 |
+| Konten, Serverdienste und Integration | 36 |
+| Abschluss und Dokumentation | 16 |
+| **Gesamt** | **152** |
 
-Die Übersicht enthält ausschließlich den Kalenderanteil. Die detaillierten Unteraufgaben werden nicht zusätzlich zu ihren übergeordneten Aufgaben gezählt.
+Die Schätzung beschreibt den gesamten Projektumfang. Unteraufgaben sind in ihren jeweiligen Phasen enthalten und werden nicht zusätzlich gezählt.
 
-Mögliche spätere Erweiterungen sind wiederkehrende Ereignisse, Erinnerungen, der Import und Export von ICS-Dateien sowie die Behandlung gleichzeitiger Änderungen auf mehreren Geräten.
+### 9.3 Grenzen der dokumentierten Version
+
+- Die Notenumrechnung verwendet eine fest hinterlegte Tabelle.
+- Die Study-Hours-Statistik zählt Ereignisse, statt deren tatsächliche Dauer auszuwerten.
+- Home und Statistics verwenden getrennte Semesterkonfigurationen.
+- Einige Beschriftungen sind noch nicht auf Englisch vereinheitlicht.
+- Bestimmte Sonderzeichen in Cloud-Dateinamen können Uploadfehler verursachen.
+- Die Anmeldung ist an die Streamlit-Sitzung gebunden.
+- Passwortzurücksetzung, E-Mail-Verifikation und Begrenzung von Anmeldeversuchen sind nicht implementiert.
+- Persönliche Änderungen werden beim nächsten Aufruf der Synchronisierung gespeichert; dies ist keine kontinuierliche Echtzeitsynchronisierung.
+- Gleichzeitige Änderungen aus mehreren Sitzungen werden nicht über eine eigene Konfliktverwaltung zusammengeführt.
+- Der zusätzliche Zertifikats-Lancer richtet sich an Windows.
+
+### 9.4 Mögliche Erweiterungen
+
+- Einheitliche Semesterkonfiguration für Home und Statistics.
+- Berechnung tatsächlicher Lernzeiten anhand der Ereignisdauer.
+- Unterstützte Unicode-Dateinamen durch getrennte Anzeigenamen und Speicherkennungen.
+- Wiederkehrende Kalenderereignisse, Erinnerungen sowie ICS-Import und -Export.
+- Passwortzurücksetzung und weitere Kontofunktionen.
+- Einheitliche englische Beschriftungen.
+- Erweiterte Fehleranzeigen bei unterbrochenem Datenbank- oder Speicherzugriff.
+- Konfliktbehandlung bei gleichzeitiger Nutzung auf mehreren Geräten.
+- Reproduzierbare öffentliche Bereitstellung und automatisierte Browserprüfungen.
 
 ---
 
 ## Fazit der Arbeit
 
-[Zusammenfassung: Welche Anforderungen wurden erfüllt? Welche Hürden gab es (z. B. Hosting, kostenlose Speicherlösung, Merge-Konflikte)? Ausblick.]
+Trinapp verbindet die wichtigsten Werkzeuge zur Organisation des Studienalltags in einer gemeinsamen Streamlit-Anwendung. Home bietet einen Überblick über Semesterfortschritt und heutige Termine. Calendar ermöglicht die Terminverwaltung, Folder stellt eine gemeinsame Dateiablage bereit, und Grades & Statistics unterstützt die Erfassung und Auswertung von Noten. Settings und die Informationsseite ergänzen diese Funktionen.
 
-**Beitrag Calendar**
+Die Trennung von Fachseiten, Benutzerverwaltung, Datenbankzugriff und Dateispeicherung erleichtert die Wartung. SQLite und lokales Dateisystem können durch PostgreSQL und einen S3-kompatiblen Speicher ersetzt werden, ohne die gesamte Oberfläche neu aufzubauen.
 
-Der Kalenderteil stellt eine lokale Terminverwaltung mit Monats-, Wochen-, Tages- und Listenansicht bereit. Termine können erstellt, bearbeitet, verschoben und nach einer Bestätigung gelöscht werden. Ganztägige Ereignisse sowie Farben und Beschreibungen unterstützen die Organisation des Studienalltags.
+Die dokumentierte Version enthält bereits die Anmeldung und die Speicherung persönlicher Daten pro Konto. Dies gilt auch für den Kalender, dessen Ereignisse über die gemeinsame Seiteneinrichtung geladen und synchronisiert werden.
 
-Die Verbindung mit Today ermöglicht den direkten Zugriff auf heutige Termine von Home aus. Technische Schwerpunkte sind die Zustandsverwaltung bei Streamlit-Neuausführungen, die Behandlung exklusiver Enddaten und die Übersetzung zwischen dem gemeinsamen Ereignisformat und FullCalendar.
+Die lokalen Prüfungen bestätigen zentrale Berechnungs-, Validierungs- und Speicherfunktionen. Das aufgetretene HTTPS-Problem wurde durch einen zusätzlichen Windows-Lancer behandelt. Die Einschränkung bei bestimmten Dateinamen bleibt im bereitgestellten ZIP bestehen.
 
-Die dauerhafte Speicherung pro Benutzerkonto bildet die nächste Ausbaustufe. Sie erweitert den lokalen Kalender um die Wiederherstellung nach einer Anmeldung und den Zugriff von anderen Geräten.
+Für die Weiterentwicklung stehen eine einheitliche Konfiguration, präzisere Zeitstatistiken, robustere Dateinamenbehandlung und eine breitere Integrationsprüfung im Vordergrund.
