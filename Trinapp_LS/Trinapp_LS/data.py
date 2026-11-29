@@ -4,38 +4,16 @@ Everything lives in st.session_state for now. When the database (S06) is ready,
 only this module has to change: pages go through these functions, never through
 st.session_state directly.
 
-Home reads data written by other blocks through this contract:
-- st.session_state["settings"]: {"semester_start": date, "semester_end": date} (Settings, 3.6),
-  written by save_semester()
-- st.session_state["events"]: list of events following the spec's `events` table (Calendar, 3.2):
-  {"id", "title", "start", "end", "all_day", "color", "description"}, with ISO 8601 dates
-- st.session_state["calendar_focus"]: id of the event clicked on Home, for Calendar to open it
-Data access for the Home page: semester dates and events.
-
-Purpose: pages call the functions of this module and never read st.session_state
-directly. When the data moves to the database, only this module has to change.
-
-For now everything lives in st.session_state, so it is lost when the page is
-reloaded. Home reads data written by the other blocks through this contract:
-- "settings": {"semester_start": date, "semester_end": date} (written by Settings)
-- "events": list of events with id, title, start, end, all_day, color and
-  description, using ISO 8601 dates (written by Calendar)
+Session state contract:
+- "settings": {"semester_start": date, "semester_end": date} (written by save_semester)
+- "stats_config": {"year_start", "year_end", "total_semesters", "done_semesters", "configured"}
+- "grades": list of {"course": str, "grade": float, "weight": float, "semester": int}
+- "events": list of {"id", "title", "start", "end", "all_day", "color", "description"} (ISO 8601)
 - "calendar_focus": id of the event clicked on Home, for Calendar to open it
+- "demo": bool (whether sample-data mode is active)
 
-Main functions:
-- get_semester(): returns (start, end), or (None, None) if not set in Settings.
-- list_events() and events_on(day): all events, or the events of one day
-  (all-day first, then by start time).
-- semester_progress(start, end, today): returns (elapsed share between 0 and 1,
-  days left), or None if the dates are unusable.
-- occurs_on(event, day): tells whether an event happens on a given day.
-- time_label(event): readable time such as "08:15 - 09:45" or "All day".
-- safe_color(value): accepts only #RRGGBB colors, since they go into the page's CSS.
-- demo_enabled(): tells whether the "Demo data" switch is on (fake dates and events).
-
-Planned change: store settings and events per user with db.get_user_data and
-db.set_user_data, keeping the same function names. This needs the user to be
-logged in (auth.require_login).
+Planned change: store user data with db.get_user_data and db.set_user_data,
+keeping the same function names (requires auth.require_login).
 """
 
 import re
@@ -47,9 +25,17 @@ DEFAULT_COLOR = "#2F5D62"
 _HEX_COLOR = re.compile(r"#[0-9A-Fa-f]{6}")
 
 
+# ── Demo Mode ────────────────────────────────────────────────────────────────
+
+def demo_enabled() -> bool:
+    """Return whether the user has enabled sample-data mode."""
+    return bool(st.session_state.get("demo", False))
+
+
+# ── Semester & Curriculum Configuration ──────────────────────────────────────
 
 def get_semester():
-    """Return (start, end) dates, or (None, None) if they were not set in Settings."""
+    """Return (start, end) dates, or (None, None) if not set in Settings."""
     if demo_enabled():
         today = date.today()
         return today - timedelta(days=45), today + timedelta(days=75)
@@ -63,7 +49,7 @@ def get_saved_semester():
 
 
 def save_semester(start, end):
-    """Store the semester dates read by the Home progress bar.
+    """Store the semester dates read by the Home and Statistics progress bars.
 
     Raises ValueError with a message for the user when the range is unusable.
     """
@@ -74,6 +60,64 @@ def save_semester(start, end):
     settings = st.session_state.setdefault("settings", {})
     settings["semester_start"], settings["semester_end"] = start, end
 
+
+def default_stats_config() -> dict:
+    """Return default academic year and curriculum values."""
+    today = date.today()
+    ay = today.year if today.month >= 9 else today.year - 1
+    saved_start, saved_end = get_saved_semester()
+    return {
+        "sem_start": saved_start or date(ay, 9, 1),
+        "sem_end": saved_end or date(ay + 1, 1, 31),
+        "year_start": date(ay, 9, 1),
+        "year_end": date(ay + 1, 6, 30),
+        "total_semesters": 6,
+        "done_semesters": 0,
+        "configured": False,
+    }
+
+
+def get_stats_config() -> dict:
+    """Return merged curriculum/statistics configuration with defaults."""
+    merged = default_stats_config()
+    merged.update(st.session_state.get("stats_config", {}))
+    # Always keep semester dates aligned with the shared semester source
+    sem_start, sem_end = get_semester()
+    if sem_start and sem_end:
+        merged["sem_start"] = sem_start
+        merged["sem_end"] = sem_end
+    return merged
+
+
+def save_stats_config(
+    sem_start: date,
+    sem_end: date,
+    year_start: date,
+    year_end: date,
+    total_semesters: int,
+    done_semesters: int,
+):
+    """Validate and store semester, academic year, and curriculum progress."""
+    save_semester(sem_start, sem_end)
+    if not year_start or not year_end or year_end <= year_start:
+        raise ValueError("The academic year end date must come after the start date.")
+    if total_semesters < 1:
+        raise ValueError("Total semesters must be at least 1.")
+    if not (0 <= done_semesters <= total_semesters):
+        raise ValueError("Completed semesters must be between 0 and total semesters.")
+
+    st.session_state["stats_config"] = {
+        "sem_start": sem_start,
+        "sem_end": sem_end,
+        "year_start": year_start,
+        "year_end": year_end,
+        "total_semesters": int(total_semesters),
+        "done_semesters": int(done_semesters),
+        "configured": True,
+    }
+
+
+# ── Events & Calendar ────────────────────────────────────────────────────────
 
 def list_events():
     """Return the stored events or sample events when demo mode is enabled."""
@@ -89,7 +133,7 @@ def events_on(day):
 
 
 def semester_progress(start, end, today):
-    """Return (elapsed share between 0 and 1, days left), or None if the dates are unusable.
+    """Return (elapsed share between 0 and 1, days left), or None if dates are unusable.
 
     Spec formula: (today - start) / (end - start), clamped between 0 and 100 %.
     """
@@ -121,50 +165,103 @@ def time_label(event, all_day_label="All day"):
 
 
 def safe_color(value):
-    """Only plain #RRGGBB colours are allowed, since they are injected into the page's CSS."""
-    return value if isinstance(value, str) and _HEX_COLOR.fullmatch(value) else DEFAULT_COLOR
-
-
-def demo_enabled():
-    """Return whether the user has enabled the sample-data mode."""
-    return st.session_state.get("demo", False)
+    """Only plain #RRGGBB colours are allowed, since they are injected into CSS."""
+    if isinstance(value, str):
+        cleaned = value.strip()
+        if _HEX_COLOR.fullmatch(cleaned):
+            return cleaned
+    return DEFAULT_COLOR
 
 
 def _demo_events():
-    """Sample events for today, shown only while "Demo data" is switched on."""
+    """Sample events for today, shown only while 'Demo data' is switched on."""
     today = date.today()
 
     def at(hour, minute=0):
         return datetime.combine(today, time(hour, minute)).isoformat()
 
     return [
-        {"id": "demo-1", "title": "Control systems lab", "start": at(8, 15), "end": at(9, 45),
-         "all_day": False, "color": "#2350C8", "description": ""},
-        {"id": "demo-2", "title": "Group project meeting", "start": at(13), "end": at(14),
-         "all_day": False, "color": "#E4473B", "description": ""},
-        {"id": "demo-3", "title": "Exam registration deadline", "start": today.isoformat(), "end": None,
-         "all_day": True, "color": "#F6A33B", "description": ""},
+        {
+            "id": "demo-1",
+            "title": "Control systems lab",
+            "start": at(8, 15),
+            "end": at(9, 45),
+            "all_day": False,
+            "color": "#2350C8",
+            "description": "",
+        },
+        {
+            "id": "demo-2",
+            "title": "Group project meeting",
+            "start": at(13),
+            "end": at(14),
+            "all_day": False,
+            "color": "#E4473B",
+            "description": "",
+        },
+        {
+            "id": "demo-3",
+            "title": "Exam registration deadline",
+            "start": today.isoformat(),
+            "end": None,
+            "all_day": True,
+            "color": "#F6A33B",
+            "description": "",
+        },
     ]
+
+
+# ── Grades ───────────────────────────────────────────────────────────────────
 
 def _demo_grades():
-    """Sample grades, shown only while "Demo data" is switched on (all out of 20)."""
+    """Sample grades, shown only while 'Demo data' is switched on (all out of 20)."""
     return [
-        {"course": "Mathematik",    "grade": 16.2, "weight": 1.0, "semester": 1},
-        {"course": "Mechanik",     "grade": 13.2, "weight": 1.0, "semester": 1},
-        {"course": "Engineering",     "grade": 13.1,  "weight": 1.0, "semester": 1},
-        {"course": "Elektrotechnik",        "grade": 16.8, "weight": 1.0, "semester": 1},
-        {"course": "Informatik",        "grade": 16.4, "weight": 1.0, "semester": 1},
-        {"course": "Kommunikation",  "grade": 15.2, "weight": 1.0, "semester": 1},
-        {"course": "Deutsch",  "grade": 20.0, "weight": 0.0, "semester": 1},
-        {"course": "Mathematik 2",  "grade": 16.3,  "weight": 1.0, "semester": 2},
-        {"course": "Physik",  "grade": 14.2, "weight": 1.0, "semester": 2},
-        {"course": "Mechanik 2",  "grade": 15.9, "weight": 1.0, "semester": 2},
-        {"course": "Elektrotechnik 2",  "grade": 18.0, "weight": 1.0, "semester": 2},
-        {"course": "Kommunikation 2",      "grade": 18.0, "weight": 1.0, "semester": 2},
-        {"course": "Deutsch 2",      "grade": 20.0, "weight": 0.0, "semester": 2},
+        {"course": "Mathematik",       "grade": 16.2, "weight": 1.0, "semester": 1},
+        {"course": "Mechanik",         "grade": 13.2, "weight": 1.0, "semester": 1},
+        {"course": "Engineering",      "grade": 13.1, "weight": 1.0, "semester": 1},
+        {"course": "Elektrotechnik",   "grade": 16.8, "weight": 1.0, "semester": 1},
+        {"course": "Informatik",       "grade": 16.4, "weight": 1.0, "semester": 1},
+        {"course": "Kommunikation",    "grade": 15.2, "weight": 1.0, "semester": 1},
+        {"course": "Deutsch",          "grade": 20.0, "weight": 0.0, "semester": 1},
+        {"course": "Mathematik 2",     "grade": 16.3, "weight": 1.0, "semester": 2},
+        {"course": "Physik",           "grade": 14.2, "weight": 1.0, "semester": 2},
+        {"course": "Mechanik 2",       "grade": 15.9, "weight": 1.0, "semester": 2},
+        {"course": "Elektrotechnik 2", "grade": 18.0, "weight": 1.0, "semester": 2},
+        {"course": "Kommunikation 2",  "grade": 18.0, "weight": 1.0, "semester": 2},
+        {"course": "Deutsch 2",        "grade": 20.0, "weight": 0.0, "semester": 2},
     ]
 
 
-def active_grades():
-    """Demo grades while sample-data mode is on, otherwise the user's real grades."""
-    return _demo_grades() if demo_enabled() else st.session_state.grades
+def active_grades() -> list[dict]:
+    """Return demo grades while sample-data mode is on, otherwise the user's real grades."""
+    if demo_enabled():
+        return _demo_grades()
+    return st.session_state.setdefault("grades", [])
+
+
+def add_grade(course: str, grade: float, weight: float = 1.0, semester_num: int = 1):
+    """Append a validated grade entry to session_state."""
+    name = course.strip()
+    if not name:
+        raise ValueError("Enter the course name.")
+    if not (0.0 <= grade <= 20.0):
+        raise ValueError("Grade must be between 0 and 20.")
+    if weight < 0.0:
+        raise ValueError("Weight cannot be negative.")
+    if semester_num < 1:
+        raise ValueError("Semester must be at least 1.")
+
+    grades = st.session_state.setdefault("grades", [])
+    grades.append({
+        "course": name,
+        "grade": float(grade),
+        "weight": float(weight),
+        "semester": int(semester_num),
+    })
+
+
+def delete_grade(index: int):
+    """Remove a grade by index from the user's stored grades."""
+    grades = st.session_state.setdefault("grades", [])
+    if 0 <= index < len(grades):
+        grades.pop(index)

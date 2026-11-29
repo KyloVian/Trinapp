@@ -1,15 +1,16 @@
 """Home widget: semester progress bar (spec 3.1)."""
+
 from datetime import date
 
 import streamlit as st
 
 import data
-from utils import SETTINGS_PAGE
+from utils import GRADES_PAGE
 
 TITLE = "Semester progress"
-PAGE = SETTINGS_PAGE
-LINK_LABEL = "Settings"
-EMPTY_TEXT = "Set your semester start and end dates in Settings to follow your progress."
+PAGE = GRADES_PAGE
+LINK_LABEL = "Grades & Progress"
+EMPTY_TEXT = "Set your semester start and end dates in Grades & Progress to follow your progress."
 CSS = """
 .tr-progress-top { display: flex; align-items: baseline; justify-content: space-between; margin-top: 6px; }
 .tr-percent { font-size: 3rem; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
@@ -27,14 +28,14 @@ def short_date(day):
 
 
 def render():
-    """Render the progress of the semester saved in Settings (or of the demo semester)."""
+    """Render the progress of the semester saved in Grades & Progress (or of the demo semester)."""
     draw(*data.get_semester())
 
 
 def draw(start, end, empty_text=EMPTY_TEXT):
     """Render progress between two dates, its status and the date range.
 
-    Also used by the Settings page to preview the saved dates.
+    Also used by the Grades & Progress page to preview the saved dates.
     """
     today = date.today()
     progress = data.semester_progress(start, end, today)

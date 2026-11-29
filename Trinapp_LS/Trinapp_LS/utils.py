@@ -7,15 +7,12 @@ How it works:
 - page_exists(page) checks that the file exists, so an unfinished page never breaks
   the menu.
 - setup(title) sets the page title and wide layout, builds the sidebar menu and adds
-  the "Demo data" toggle, saved in st.session_state["demo"]. Demo data fills in the
-  semester dates and today's events (see data.py).
+  the "Demo data" toggle, saved in st.session_state["demo"]. Demo data fills in
+  semester dates, today's events, and sample grades (see data.py).
 
 Used by: every page calls setup(...) first, before displaying anything.
 If a page is renamed, update its path in NAV.
 """
-
-
-
 
 from pathlib import Path
 
@@ -25,14 +22,13 @@ ROOT = Path(__file__).parent
 
 # Pages are shown in the menu when their files exist.
 CALENDAR_PAGE = "pages/1_Calendar.py"
-SETTINGS_PAGE = "pages/5_Settings.py"
+GRADES_PAGE = "pages/3_Grades.py"
 NAV = [
     ("Home", "app.py"),
     ("Calendar", CALENDAR_PAGE),
     ("Folder", "pages/2_Folder.py"),
-    ("Grades", "pages/3_Grades.py"),
-    ("About Trinational Mechatronics", "pages/5_About_Trinational_Mecatronics.py"),
-    ("Settings", SETTINGS_PAGE),
+    ("Grades & Progress", GRADES_PAGE),
+    ("About Trinational Mechatronics", "pages/4_About_Trinational_Mecatronics.py"),
 ]
 
 
@@ -53,6 +49,6 @@ def setup(title):
         st.session_state["demo"] = st.toggle(
             "Demo data",
             value=st.session_state.get("demo", False),
-            help="Fills in semester dates and today's events, so that Home can be shown "
-            "without the Calendar and Settings blocks.",
+            help="Fills in semester dates, today's events, and sample grades so Home "
+            "and Grades & Progress can be previewed without manual entries.",
         )
