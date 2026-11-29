@@ -255,7 +255,7 @@ Die Startseite zeigt:
 - Den Semesterfortschritt.
 - Die heutigen Kalenderereignisse.
 
-Sind keine Semestertermine hinterlegt, verweist die Fortschrittsanzeige auf Settings.
+Sind keine Semestertermine hinterlegt, verweist die Fortschrittsanzeige auf Grades & Statistics.
 
 Ein Klick auf einen Eintrag unter Today öffnet den entsprechenden Termin im Kalender.
 
@@ -351,13 +351,7 @@ Die Seite **About Trinational Mechatronics** enthält:
 
 Die Inhalte sind im Python-Modul hinterlegt und werden nicht über ein Verwaltungsformular bearbeitet.
 
-### 3.7 Settings
-
-In Settings werden Start und Ende des Semesters für die Fortschrittsanzeige auf Home gespeichert.
-
-Das Ende muss nach dem Beginn liegen. Eine Vorschau zeigt die daraus resultierende Fortschrittsanzeige.
-
-### 3.8 Demo data
+### 3.7 Demo data
 
 Der Schalter Demo data stellt Beispieldaten für Semesterfortschritt, Ereignisse und Noten bereit.
 
@@ -615,11 +609,11 @@ CONVERSION_TABLE = [
     # (FR,   CH,  DE)
     (0.0, 1.0, 5.0), (0.1, 1.1, 4.9), (0.2, 1.1, 4.9), (0.3, 1.1, 4.9), (0.4, 1.1, 4.9),
     (0.5, 1.2, 4.9), (0.6, 1.2, 4.9), (0.7, 1.2, 4.9), (0.8, 1.2, 4.9), (0.9, 1.3, 4.9),
-    (1.0, 1.3, 4.9),...'''
+    (1.0, 1.3, 4.9),...```
 
 Die Umrechnung erfolgt über `CONVERSION_TABLE`. `convert_grade()` sucht die nächstgelegenen passenden Tabellenzeilen.
 
-'''python
+```python
 def convert_grade(system: str, value: float):
     """Return every table row matching the grade (closest value, rounded to 0.1)."""
     col = SYSTEMS[system]["idx"]
@@ -632,7 +626,7 @@ Konvertierung nur starten, wenn der Button gedrückt wurde und das Eingabefeld
 nach dem Entfernen von Leerzeichen nicht leer ist. Ohne die zweite Prüfung
 würde float("") eine ValueError auslösen und eine unnötige Fehlermeldung anzeigen.
 
-'''python
+```python
 if convert_btn and raw_input:
         sys_cfg = """language selected"""
         try:
@@ -657,7 +651,7 @@ if convert_btn and raw_input:
             }
         except ValueError:
             st.error(...)
-'''
+```
 
 #### Folder – Schutz nicht leerer Ordner
 
