@@ -606,41 +606,58 @@ Die Kalenderadapter übersetzen `all_day` in `allDay` und die Beschreibung in `e
 
 Bei ganztägigen Ereignissen ist das gespeicherte Ende exklusiv. Ein Ereignis ausschließlich am 27. November erhält daher das Enddatum 28. November.
 
-#### Grades – gewichteter Durchschnitt
+#### Grades – Umrechnung
+
+Die Tabelle ist eine im Programm hinterlegte Zuordnung. Sie wird als automatisch bestätigte offizielle Umrechnungsregel der Partnerschulen behandelt.
 
 ```python
-def weighted_avg(df):
-    total_w = df["weight"].sum()
-    return round(
-        (df["grade"] * df["weight"]).sum() / total_w,
-        2,
-    ) if total_w else 0
-```
-
-Beispiel:
-
-```text
-Note 12 mit Gewicht 1
-Note 16 mit Gewicht 3
-
-Durchschnitt = (12 × 1 + 16 × 3) / (1 + 3)
-             = 15
-```
-
-Die aktuelle Implementierung verwendet Kursnoten und Gewichtungsfaktoren. Eine eigenständige Hierarchie aus Modulen und Unterfächern mit Prozentkoeffizienten gehört nicht zu diesem Datenmodell.
-
-#### Grades – Umrechnung
+CONVERSION_TABLE = [
+    # (FR,   CH,  DE)
+    (0.0, 1.0, 5.0), (0.1, 1.1, 4.9), (0.2, 1.1, 4.9), (0.3, 1.1, 4.9), (0.4, 1.1, 4.9),
+    (0.5, 1.2, 4.9), (0.6, 1.2, 4.9), (0.7, 1.2, 4.9), (0.8, 1.2, 4.9), (0.9, 1.3, 4.9),
+    (1.0, 1.3, 4.9),...'''
 
 Die Umrechnung erfolgt über `CONVERSION_TABLE`. `convert_grade()` sucht die nächstgelegenen passenden Tabellenzeilen.
 
-Referenzpunkte der Implementierung sind:
+'''python
+def convert_grade(system: str, value: float):
+    """Return every table row matching the grade (closest value, rounded to 0.1)."""
+    col = SYSTEMS[system]["idx"]
+    value = round(value, 1)
+    closest = min(abs(r[col] - value) for r in CONVERSION_TABLE)
+    return [r for r in CONVERSION_TABLE if abs(r[col] - value) <= closest + 1e-9]
+```
 
-| Frankreich | Schweiz | Deutschland |
-| ---: | ---: | ---: |
-| 10 / 20 | 4,0 | 4,0 |
-| 20 / 20 | 6,0 | 1,0 |
+Konvertierung nur starten, wenn der Button gedrückt wurde und das Eingabefeld
+nach dem Entfernen von Leerzeichen nicht leer ist. Ohne die zweite Prüfung
+würde float("") eine ValueError auslösen und eine unnötige Fehlermeldung anzeigen.
 
-Die Tabelle ist eine im Programm hinterlegte Zuordnung. Sie wird nicht als automatisch bestätigte offizielle Umrechnungsregel der Partnerschulen behandelt.
+'''python
+if convert_btn and raw_input:
+        sys_cfg = """language selected"""
+        try:
+            # Support both dot and comma decimal separators
+            value = float(raw_input.strip().replace(",", "."))
+            if not (sys_cfg["lo"] <= value <= sys_cfg["hi"]):
+                raise ValueError
+            rows = convert_grade(source_system, value)
+            fr_vals = [r[0] for r in rows]
+            # Compute midpoint French /20 equivalent when converting from Swiss or German scales
+            grade20 = (
+                value
+                if source_system == "French (/20)"
+                else round((min(fr_vals) + max(fr_vals)) / 2, 2)
+            )
+            st.session_state.conv_result = {
+                "label": f"{raw_input.strip()} ({source_system})",
+                "fr": fmt_range(fr_vals, ".1f"),
+                "ch": fmt_range([r[1] for r in rows], ".1f"),
+                "de": fmt_range([r[2] for r in rows], ".1f"),
+                "grade20": grade20,
+            }
+        except ValueError:
+            st.error(...)
+'''
 
 #### Folder – Schutz nicht leerer Ordner
 
