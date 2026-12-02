@@ -15,6 +15,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
+# Import data-layer helpers for grade persistence, demo mode, calendar events, and configuration
 from data import (
     active_grades,
     add_grade,
@@ -24,23 +25,28 @@ from data import (
     list_events,
     save_stats_config,
 )
+# Import page initialization utility and shared UI widgets/styles
 from utils import setup
 from widgets import CARD_STYLE, semester
 
+# Custom inline CSS for muted hint captions inside configuration cards
 STYLE = """<style>
 .tr-hint { margin: 2px 0 6px; font-size: .95rem; opacity: .65; }
 </style>"""
 
+# Initialize Streamlit page title, layout, and shared navigation/header state
 setup("Grades & Stats")
 
 # Local UI state only for the grade converter readout
 st.session_state.setdefault("conv_result", None)
 
+# Render page title and inject global card, semester widget, and local CSS styles
 st.title("Grades & Statistics")
 st.html(CARD_STYLE)
 st.html(f"<style>{semester.CSS}</style>")
 st.html(STYLE)
 
+# Minimum passing grade on the French /20 scale and canonical weekday ordering for charts
 PASS_THRESHOLD = 10.0
 DAYS_ORDER = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
@@ -92,10 +98,11 @@ CONVERSION_TABLE = [
     (20.0, 6.0, 1.0),
 ]
 
+# Metadata mapping each supported grading system to its tuple index and valid numeric bounds
 SYSTEMS = {
     "French (/20)": {"idx": 0, "lo": 0.0, "hi": 20.0},
     "Swiss (/6)": {"idx": 1, "lo": 1.0, "hi": 6.0},
-    "German (/6)": {"idx": 2, "lo": 1.0, "hi": 5.0},
+    "German (/5)": {"idx": 2, "lo": 1.0, "hi": 5.0},
 }
 
 
@@ -103,11 +110,14 @@ def convert_grade(system: str, value: float):
     """Return every table row matching the grade (closest value, rounded to 0.1)."""
     col = SYSTEMS[system]["idx"]
     value = round(value, 1)
+    # Find the minimum distance to any entry in the target column
     closest = min(abs(r[col] - value) for r in CONVERSION_TABLE)
+    # Return all rows tied at that minimum distance (with floating-point tolerance)
     return [r for r in CONVERSION_TABLE if abs(r[col] - value) <= closest + 1e-9]
 
 
 def fmt_range(values, spec):
+    """Format a list of equivalent grades as a single value or a 'min–max' range."""
     lo, hi = min(values), max(values)
     return f"{lo:{spec}}" if lo == hi else f"{lo:{spec}}–{hi:{spec}}"
 
@@ -116,6 +126,7 @@ def compute_duration_hours(event: dict) -> float:
     """Calculate event duration in hours from start/end ISO strings, defaulting to 1.0 h."""
     start_str = event.get("start")
     end_str = event.get("end")
+    # Only compute duration for timed ISO-8601 timestamps containing a time separator ('T')
     if start_str and end_str and "T" in start_str and "T" in end_str:
         try:
             t0 = pd.to_datetime(start_str)
@@ -124,10 +135,12 @@ def compute_duration_hours(event: dict) -> float:
             if hours > 0:
                 return round(hours, 2)
         except Exception:
+            # Fall back to the 1.0 h default if parsing fails
             pass
     return 1.0
 
 
+# Create the three primary navigation tabs for the page
 tab_grades, tab_stats, tab_configure = st.tabs(["Grades", "Statistics", "Configure"])
 
 # ==============================================================================
@@ -137,24 +150,29 @@ with tab_grades:
     st.markdown("### Grades converter")
     st.caption("Converts between French (/20), Swiss (/6), and German (/6) grades using a conversion table.")
 
+    # Input row: grading scale selector, grade text box, and aligned Convert button
     conv_col1, conv_col2, conv_col3 = st.columns([2, 2, 1])
     with conv_col1:
         source_system = st.selectbox("Grading system", list(SYSTEMS.keys()), key="converter_system")
     with conv_col2:
         raw_input = st.text_input("Grade", placeholder="Grade to convert", key="converter_input")
     with conv_col3:
+        # Vertical spacers align the button with the adjacent input fields
         st.write("")
         st.write("")
         convert_btn = st.button("Convert", use_container_width=True)
 
+    # Validate and convert the input score when the user clicks Convert
     if convert_btn and raw_input.strip():
         sys_cfg = SYSTEMS[source_system]
         try:
+            # Support both dot and comma decimal separators
             value = float(raw_input.strip().replace(",", "."))
             if not (sys_cfg["lo"] <= value <= sys_cfg["hi"]):
                 raise ValueError
             rows = convert_grade(source_system, value)
             fr_vals = [r[0] for r in rows]
+            # Compute midpoint French /20 equivalent when converting from Swiss or German scales
             grade20 = (
                 value
                 if source_system == "French (/20)"
@@ -168,11 +186,13 @@ with tab_grades:
                 "grade20": grade20,
             }
         except ValueError:
+            # Clear stale conversion results and display scale bounds on invalid input
             st.session_state.conv_result = None
             st.error(
                 f"Invalid grade. {source_system} accepts values from {sys_cfg['lo']:g} to {sys_cfg['hi']:g}."
             )
 
+    # Display the latest valid conversion result banner
     res = st.session_state.conv_result
     if res:
         st.success(
@@ -184,10 +204,13 @@ with tab_grades:
 
     # --- Add / manage grades --------------------------------------------------
     current_grades = active_grades()
+    # Expand automatically if no grades have been entered yet
     with st.expander("Add / manage grades", expanded=not current_grades):
         if demo_enabled():
+            # Prevent mutating grades while sample demo data is active
             st.info("Demo data is on. Switch it off in the menu to add or delete your own grades.")
         else:
+            # Form to add a new course grade entry
             with st.form("grade_form", clear_on_submit=True):
                 gc1, gc2, gc3, gc4 = st.columns([3, 1, 1, 1])
                 g_course = gc1.text_input("Course", placeholder="Course name")
@@ -202,6 +225,7 @@ with tab_grades:
                     else:
                         st.rerun()
 
+        # Render existing grades as rows with optional delete buttons in live mode
         for i, g in enumerate(current_grades):
             row = st.columns([4, 1, 1, 1, 0.5])
             row[0].write(g["course"])
@@ -219,6 +243,7 @@ with tab_grades:
 with tab_stats:
     st.subheader("Academic Statistics")
 
+    # Load saved academic timeline and curriculum settings
     stats_cfg = get_stats_config()
     sem_start = stats_cfg["sem_start"]
     sem_end = stats_cfg["sem_end"]
@@ -231,12 +256,14 @@ with tab_stats:
     st.markdown("### Timeline & Curriculum Progress")
 
     prog_col1, prog_col2 = st.columns(2, gap="medium")
+    # Left card: reusable semester progress widget with a shortcut back to Home
     with prog_col1, st.container(border=True, key="card_semester_preview"):
         with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center"):
             st.html('<p class="tr-card-title">Semester progress</p>', width="content")
             st.page_link("app.py", label="Home", icon=":material/arrow_forward:", icon_position="right")
         semester.draw(sem_start, sem_end, empty_text="Configure your semester dates to see the progress bar.")
 
+    # Right card: elapsed academic year percentage and completed curriculum semesters
     with prog_col2, st.container(border=True, key="card_curriculum_preview"):
         st.html('<p class="tr-card-title">Academic Year & Curriculum</p>')
         year_days = max(1, (year_end - year_start).days)
@@ -262,15 +289,18 @@ with tab_stats:
             total_w = df["weight"].sum()
             return round((df["grade"] * df["weight"]).sum() / total_w, 2) if total_w else 0.0
 
+        # Derive current semester and academic year (2 semesters per academic year)
         cur_sem = done_semesters + 1
         cur_year = (cur_sem + 1) // 2  # semesters 1-2 -> year 1, 3-4 -> year 2...
         df_cur_sem = df_g[df_g["semester"] == cur_sem]
         df_cur_year = df_g[df_g["semester"].isin([2 * cur_year - 1, 2 * cur_year])]
 
+        # Calculate semester, academic year, and overall weighted averages
         avg_sem = weighted_avg(df_cur_sem) if not df_cur_sem.empty else None
         avg_year = weighted_avg(df_cur_year) if not df_cur_year.empty else None
         avg_all = weighted_avg(df_g)
 
+        # Render KPI metric cards for current semester, current year, and overall averages
         k1, k2, k3 = st.columns(3)
         if avg_sem is not None:
             status = "Passing" if avg_sem >= PASS_THRESHOLD else "Failing"
@@ -284,6 +314,7 @@ with tab_stats:
 
         chart_col1, chart_col2 = st.columns(2)
 
+        # Left chart: sorted bar chart of grades colored by pass/fail status
         with chart_col1:
             df_g_sorted = df_g.sort_values("grade", ascending=False).copy()
             df_g_sorted["status"] = df_g_sorted["grade"].apply(
@@ -315,12 +346,14 @@ with tab_stats:
             )
             st.plotly_chart(fig_bar, use_container_width=True)
 
+        # Right chart: radar/spider chart comparing mean course grades against the pass threshold
         with chart_col2:
             df_radar = df_g.groupby("course", as_index=False)["grade"].mean()
             courses = df_radar["course"].tolist()
             values = df_radar["grade"].tolist()
 
             if len(courses) >= 3:
+                # Close the polygon loop by repeating the first point at the end
                 courses_closed = courses + [courses[0]]
                 values_closed = values + [values[0]]
 
@@ -361,6 +394,7 @@ with tab_stats:
     # --- Section C: Study Hours -----------------------------------------------
     st.markdown("### Study Hours (from Calendar)")
 
+    # Extract timed calendar events (supporting both ISO-8601 and legacy Date/Heure formats)
     events = list_events()
     events_with_time = []
     for event in events:
@@ -377,6 +411,7 @@ with tab_stats:
                 "hours": float(event.get("hours", compute_duration_hours(event))),
             })
 
+    # Convert extracted dates to pandas Timestamps and drop invalid rows
     df_ev = pd.DataFrame(events_with_time)
     if not df_ev.empty:
         df_ev["Date"] = pd.to_datetime(df_ev["Date"], errors="coerce")
@@ -385,9 +420,11 @@ with tab_stats:
     if df_ev.empty:
         st.info("Add timed events in the Calendar to view your study hour statistics.")
     else:
+        # Derive ISO week start date and weekday name for aggregation
         df_ev["Week"] = df_ev["Date"].dt.to_period("W").apply(lambda r: str(r.start_time.date()))
         df_ev["Day"] = df_ev["Date"].dt.day_name()
 
+        # Compute cumulative study hours and weekly pace since semester start
         total_h = round(df_ev["hours"].sum(), 1)
         weeks_elapsed = max(1, ((date.today() - sem_start).days // 7) + 1)
         avg_week = round(total_h / weeks_elapsed, 1)
@@ -396,6 +433,7 @@ with tab_stats:
         h1.metric("Total study hours (semester)", f"{total_h} h")
         h2.metric("Average per week", f"{avg_week} h")
 
+        # Line chart of weekly study hours over time
         df_weekly = df_ev.groupby("Week", as_index=False)["hours"].sum()
         fig_weekly = px.line(
             df_weekly,
@@ -408,6 +446,7 @@ with tab_stats:
         fig_weekly.update_layout(plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)")
         st.plotly_chart(fig_weekly, use_container_width=True)
 
+        # Bar chart of cumulative study hours broken down by day of the week
         df_day = df_ev.groupby("Day", as_index=False)["hours"].sum()
         df_day["order"] = df_day["Day"].apply(lambda d: DAYS_ORDER.index(d) if d in DAYS_ORDER else 99)
         df_day = df_day.sort_values("order")
@@ -428,6 +467,7 @@ with tab_stats:
 with tab_configure:
     stats_cfg = get_stats_config()
 
+    # Notify the user when demo mode overrides custom date configuration on Home
     if demo_enabled():
         st.info(
             "Demo data is on, so Home shows sample dates instead of yours. "
@@ -435,11 +475,13 @@ with tab_configure:
             icon=":material/info:",
         )
 
+    # Configuration card for semester dates, academic year dates, and semester counts
     with st.container(border=True, key="card_configure"):
         st.html('<p class="tr-card-title">Dates & Curriculum Configuration</p>')
         st.html('<p class="tr-hint">Configure your semester, academic year, and overall curriculum progress.</p>')
 
         with st.form("configure_form", border=False):
+            # Semester start and end date pickers
             c1, c2 = st.columns(2, gap="medium")
             new_sem_start = c1.date_input(
                 "Start of the semester", value=stats_cfg["sem_start"], format="DD/MM/YYYY"
@@ -448,6 +490,7 @@ with tab_configure:
                 "End of the semester", value=stats_cfg["sem_end"], format="DD/MM/YYYY"
             )
 
+            # Academic year start and end date pickers
             c3, c4 = st.columns(2, gap="medium")
             new_year_start = c3.date_input(
                 "Start of the academic year", value=stats_cfg["year_start"], format="DD/MM/YYYY"
@@ -456,6 +499,7 @@ with tab_configure:
                 "End of the academic year", value=stats_cfg["year_end"], format="DD/MM/YYYY"
             )
 
+            # Total and completed semester counters
             c5, c6 = st.columns(2, gap="medium")
             new_total_sem = c5.number_input(
                 "Total semesters in curriculum",
@@ -474,6 +518,7 @@ with tab_configure:
                 "Save configuration", type="primary", icon=":material/check:"
             )
 
+        # Validate and persist updated configuration settings on form submission
         if submitted:
             try:
                 save_stats_config(
