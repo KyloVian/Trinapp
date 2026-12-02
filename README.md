@@ -154,6 +154,12 @@ cd .\Trinapp_LS\Trinapp_LS
 
 Der Start im Anwendungsverzeichnis stellt sicher, dass die dortige Streamlit-Konfiguration verwendet wird.
 
+Die Unit-Tests laufen ohne Streamlit-Server, ebenfalls im Anwendungsverzeichnis (siehe 8.4):
+
+```powershell
+..\..\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
 Die Datei `requirements.txt` enthält insbesondere:
 
 ```text
@@ -373,6 +379,18 @@ Der Schalter erzeugt jedoch keine vollständig isolierte Demo-Anwendung: Er erse
 Die dokumentierte Archivversion enthält die Konten- und Serverintegration sowie den zusätzlichen Lancer.
 
 Die Bereitstellung auf einem öffentlich erreichbaren Host ist von diesem lokalen Startpaket zu unterscheiden. Ein konkreter öffentlicher Deployment-Endpunkt gehört nicht zum Archiv.
+
+### 4.1 Release-Branches und Tags auf GitHub
+
+Benennung nach dem Git Development Process der Vorlesung: ein Branch `release/…` und ein annotierter Tag pro Ausbaustufe, jeweils mit einer GitHub-Release.
+
+| Release | Sprint | Branch | Tag | Stand |
+| :--- | :--- | :--- | :--- | :--- |
+| 0.1 – Vorbereitung | Sprint 0 | `release/V00.01` | `V00.01.00_01-Software_Release` | `eef6726` vom 23.10.2026: README und UML-Entwurf |
+| 0.2 – Lokaler MVP | Sprint 1 | `release/V00.02` | `V00.02.00_01-Software_Release` | `5955c13` vom 26.10.2026: lokale App ohne Konten |
+| 1.0 – Konten und Serverdienste | Sprint 2 | `release/V01.00` | `V01.00.00_01-Software_Release` | `main` vom 02.12.2026, mit Unit-Tests |
+
+Der Tag `v0.1.0` vom 29.11.2026 (Release „Erste Veröffentlichung“) bleibt unverändert; dieser Stand liegt zwischen Release 0.2 und Release 1.0.
 
 ---
 
@@ -893,6 +911,23 @@ Für diese Dokumentation wurden **16 lokale Prüfungen erfolgreich ausgeführt**
 | Synchronisierung und Wiederherstellung des Benutzerzustands | Erfolgreich |
 
 Diese Prüfungen bestätigen die getestete Logik. Die vollständige Browserbedienung und der geräteübergreifende Betrieb werden durch die folgenden Integrationsszenarien beschrieben.
+
+#### Unit-Tests im Repository
+
+Der Ordner `Trinapp_LS/Trinapp_LS/tests/` enthält 115 Tests mit `unittest` (Start: siehe 2.2). Ein `FakeStreamlit` ersetzt `st`, liefert die Eingaben und zeichnet auf, was eine Seite anzeigen würde; ein Streamlit-Server ist nicht nötig.
+
+| Datei | Inhalt |
+| :--- | :--- |
+| `test_data.py` | Demo-Modus, Semesterfortschritt, Semestertermine, Termine, Noten, Statistik-Einstellungen |
+| `test_widgets.py` | Karten-Registry, `render_card()`, Karten Semester und Today |
+| `test_utils_config.py` | Menü, Demo-Schalter, Einstellungen aus Umgebung und `secrets.toml` |
+| `test_storage.py` | Dateinamen, `LocalStorage`, `S3Storage` mit Fake-Client |
+| `test_user_state_auth.py` | Speichern und Laden des Benutzerzustands, Login-Formular |
+| `test_pages_logic.py` | Kalenderlogik, Notenumrechnung, Kontoregeln |
+| `test_db.py` | Datenbank mit temporärer SQLite-Datei (benötigt SQLAlchemy) |
+| `test_blackbox.py` | 8 Black-Box-Fälle aus den Akzeptanzkriterien |
+
+Ergebnis am 02.12.2026: 109 bestanden, 5 übersprungen (Datenbanktests in einer Umgebung ohne SQLAlchemy), 1 erwarteter Fehler. Dieser Test dokumentiert einen gefundenen Fehler: `save_stats_config()` speichert die Semestertermine auch dann, wenn danach die Studienjahrdaten abgelehnt werden. Die Anweisungsabdeckung der Logikmodule liegt bei etwa 97 %.
 
 #### Integrationstests mit erwarteten Ergebnissen
 
