@@ -1,30 +1,5 @@
-# Documentation of the Trinapp
-
-Introduction:
-Dieses Projekt befasst sich um einen speziallisierten Mechatronik trinational Hub.
-
-Anwendungsfalldiagramm:
-<img width="936" height="908" alt="image" src="https://github.com/user-attachments/assets/2c6218c7-aa85-43b9-a0e7-4d6fe079bda4" />
-
-
-
-
-To install the requirements
-pip install -r requirements.txt
-
-
-To run the program
-python -m streamlit run app.py
-
-
-
 # Projektdokumentation: Trinapp
 
-> **Dokumentationsstand: 27. November 2026**  
-> Grundlage ist die Archivversion `Trinapp_account_server_HTTPS_sans_modification_noms.zip`.  
-> Die Sprintgliederung beschreibt die Arbeitspakete des Projekts. Stunden und Story Points sind Schätzungen, keine gemessenen Arbeitszeiten. Testtabellen mit der Spalte „Erwartetes Ergebnis“ beschreiben die Abnahmekriterien.
-
----
 
 ## 1. Einleitung, Ziele, Randbedingungen
 
@@ -34,7 +9,6 @@ Trinapp ist eine Web-Applikation für Studierende des Studiengangs Mechatronik T
 
 Die Startseite verbindet die einzelnen Funktionen. Sie zeigt den Semesterfortschritt und die heutigen Termine an. Über das gemeinsame Menü können alle Seiten erreicht werden.
 
-Die Benutzeroberfläche verwendet überwiegend englische Beschriftungen. Einzelne Texte und Diagrammbeschriftungen sind noch auf Französisch oder Deutsch vorhanden.
 
 ### 1.2 Ziele
 
@@ -47,8 +21,8 @@ Das Hauptziel ist ein lauffähiger Prototyp, der folgende Aufgaben erfüllt:
 | Folder | Gemeinsame Kursunterlagen nach Klasse, Semester und selbst angelegten Unterordnern organisieren. |
 | Grades & Statistics | Noten mit Gewichtungen erfassen, Durchschnittswerte berechnen und Ergebnisse grafisch darstellen. |
 | Grades converter | Noten anhand einer hinterlegten Tabelle zwischen französischem, schweizerischem und deutschem System umrechnen. |
+| Progress Settings | Semesterbeginn und Semesterende für die Startseite festlegen. |
 | Training Info | Informationen, Bilder, Kontakte und Links zu den drei Partnerschulen bereitstellen. |
-| Settings | Semesterbeginn und Semesterende für die Startseite festlegen. |
 | Benutzerkonten | Persönliche Daten pro Konto speichern und nach erneuter Anmeldung wiederherstellen. |
 
 ### 1.3 MVP – Minimum Viable Product
@@ -61,7 +35,8 @@ Der Funktionsumfang umfasst:
 - Geschützten Zugriff auf die Anwendungsseiten.
 - Startseite mit Semesterfortschritt und heutigen Terminen.
 - Kalender mit Monats-, Wochen-, Tages- und Listenansicht.
-- Gemeinsame Dateiablage mit Upload, Download und Löschregeln.
+- für die Local version: lokale Dateiablage mit Upload, Download und Löschregeln.
+- für die Global version: Gemeinsame Dateiablage mit Upload, Download und Löschregeln
 - Notenverwaltung mit Gewichtungen und Semesterzuordnung.
 - Notenumrechnung sowie Diagramme und Durchschnittswerte.
 - Einstellungen für Semestertermine.
@@ -69,7 +44,7 @@ Der Funktionsumfang umfasst:
 - Demonstrationsdaten für Semesterfortschritt, Kalender und Noten.
 - Speicherung persönlicher Daten über die Benutzerzustandsverwaltung.
 
-Die ursprüngliche Planung unterschied zwischen einem lokalen Prototyp ohne Konten und einer Serverversion mit Konten. **Das dokumentierte ZIP enthält bereits die Version mit Benutzerkonten.** Diese kann sowohl mit lokalen Speicherdiensten als auch mit Cloud-Diensten betrieben werden.
+Die  Planung unterscheidet zwischen einem lokalen Prototyp ohne Konten und einer Serverversion mit Konten. Diese kann sowohl mit lokalen Speicherdiensten als auch mit Cloud-Diensten betrieben werden.
 
 ### 1.4 Randbedingungen
 
@@ -84,8 +59,9 @@ Die ursprüngliche Planung unterschied zwischen einem lokalen Prototyp ohne Kont
 - **Versionsverwaltung:** GitHub.
 - **Projektorganisation:** Jira und Scrum als organisatorischer Rahmen.
 - **Hostingziel:** Betrieb mit austauschbaren Diensten und möglichst ohne kostenpflichtige Infrastruktur.
+- **UML Diagramme:** Mermaid und Draw.io
 
-Die Anwendung nutzt neben Streamlit auch HTML- und CSS-Anpassungen für einzelne Seiten und Widgets. Die Kalenderseite enthält dagegen **keine eigene CSS-Datei und keine benutzerdefinierte CSS-Injektion**. Ihre Darstellung stammt aus Streamlit, FullCalendar und dem Anwendungsthema.
+Die Anwendung nutzt neben Streamlit auch HTML- und CSS-Anpassungen für einzelne Seiten und Widgets. Die Kalenderseite enthält dagegen keine eigene CSS-Datei und keine benutzerdefinierte CSS-Injektion, für das verständnis im Developing zu vereinfachen. Ihre Darstellung stammt aus Streamlit, FullCalendar und dem Anwendungsthema.
 
 ### 1.5 Lokaler Betrieb und Serverbetrieb
 
@@ -101,7 +77,7 @@ Die Speicherart wird über die Konfiguration ausgewählt. Ein Austausch der Fach
 | Start | Streamlit auf dem eigenen Computer | Streamlit auf einem geeigneten Host |
 | Konfiguration | Lokale Datenbank und lokales Dateisystem | Datenbankadresse und S3-Zugangsdaten |
 
-Das bereitgestellte ZIP enthält eine Konfiguration für Datenbank- und S3-Zugriff. Der zusätzliche Windows-Lancer behandelt das lokal aufgetretene Zertifikatsproblem.
+Die bereitgestellte Version enthält eine Konfiguration für Datenbank- und S3-Zugriff. Der zusätzliche Windows-Lancer behandelt das lokal aufgetretene Zertifikatsproblem.
 
 ---
 
@@ -176,7 +152,7 @@ Für Python 3.12 unter Windows sind zusätzlich bestimmte Versionen von pandas u
 
 ### 2.3 Lokaler Betrieb mit SQLite und lokalen Dateien
 
-Für einen vollständig lokalen Betrieb werden keine Cloud-Zugangsdaten benötigt. Die im ZIP vorhandene Cloud-Konfiguration kann durch folgende lokale Werte in `.streamlit/secrets.toml` ersetzt werden:
+Für einen vollständig lokalen Betrieb werden keine Cloud-Zugangsdaten benötigt. Die in der vorhandenen Version Cloud-Konfiguration kann durch folgende lokale Werte in `.streamlit/secrets.toml` ersetzt werden:
 
 ```toml
 DATABASE_URL = "sqlite:///trinapp.db"
@@ -211,7 +187,7 @@ Die Konfiguration enthält Zugangsdaten und gehört nicht in ein öffentliches R
 
 ### 2.5 Windows-Start mit Zertifikatskorrektur
 
-Das ZIP enthält `Lancer-Trinapp.ps1`.
+Die vorhandene Version enthält `Lancer-Trinapp.ps1`.
 
 Im Hauptverzeichnis ausführen:
 
@@ -241,7 +217,7 @@ Die HTTPS-Prüfung bleibt aktiv. Der Lancer installiert keine Abhängigkeiten un
 
 ### 3.1 Registrierung und Anmeldung
 
-Beim Öffnen der Anwendung werden die Registerkarten **Log in** und **Sign up** angezeigt.
+Beim Öffnen der Anwendung der global Version werden die Registerkarten **Log in** und **Sign up** angezeigt.
 
 Für eine Registrierung werden benötigt:
 
@@ -259,7 +235,7 @@ Die Startseite zeigt:
 
 - Das Logo und das aktuelle Datum.
 - Den Semesterfortschritt.
-- Die heutigen Kalenderereignisse.
+- Die anstehenden Kalenderereignisse.
 
 Sind keine Semestertermine hinterlegt, verweist die Fortschrittsanzeige auf Grades & Statistics.
 
@@ -291,7 +267,7 @@ Cancel, die Schaltfläche zum Schließen und die Escape-Taste verwerfen den Form
 
 ### 3.4 Folder
 
-Die Dateiablage ist gemeinsam für die Benutzer der Anwendung.
+Die Dateiablage ist gemeinsam für die Benutzer der Anwendung. Somit kann jeder benutzer die selbe Dateiablage bearbeiten.
 
 1. Eine Klasse auswählen.
 2. Ein Semester öffnen.
@@ -306,9 +282,9 @@ Nur der Uploader erhält die Möglichkeit, seine Datei zu löschen. Ein Ordner m
 
 Ein Dateiname darf innerhalb desselben Ordners nur einmal vorkommen.
 
-**Dateinamen im bereitgestellten ZIP**
+**Dateinamen in der Cloud**
 
-Die zusätzliche Behandlung von Unicode-Dateinamen ist ausdrücklich nicht enthalten. Beim verwendeten Cloud-Speicher können Namen wie `Übung_3.pdf` deshalb mit `InvalidKey` abgelehnt werden. Für diesen Stand sind beispielsweise `Uebung_3.pdf` oder `Ubung_3.pdf` zu verwenden.
+Die zusätzliche Behandlung von Unicode-Dateinamen ist nicht enthalten. Beim verwendeten Cloud-Speicher können Namen wie `Übung_3.pdf` deshalb mit `InvalidKey` abgelehnt werden. Für diesen Stand sind beispielsweise `Uebung_3.pdf` oder `Ubung_3.pdf` zu verwenden.
 
 ### 3.5 Grades & Statistics
 
@@ -327,7 +303,7 @@ Die Gewichtung ist ein Faktor und keine Prozentangabe. Im Formular liegt sie zwi
 
 Einträge können über die zugehörige X-Schaltfläche entfernt werden.
 
-Der Grades converter rechnet anhand einer hinterlegten Tabelle zwischen FR, CH und DE um. Abhängig von der Ausgangsnote kann das Ergebnis einen Wertebereich enthalten.
+Der Grades converter rechnet anhand einer hinterlegten offizielen 2026 vom Mechatronik Trinational bereitgestellten Tabelle zwischen FR, CH und DE um. Abhängig von der Ausgangsnote kann das Ergebnis einen Wertebereich enthalten, wegen der nicht-proportionelen Zuordnung der 3 Noten Systeme.
 
 **Statistics**
 
@@ -337,13 +313,13 @@ Die Seite zeigt:
 - Gewichtete Durchschnittswerte.
 - Noten als Balkendiagramm.
 - Ein Radar-Diagramm.
-- Aus dem Kalender abgeleitete Aktivitätsstatistiken.
+- Aus dem Kalender abgeleitete Aktivitätsstatistiken (z.B. Lernstunden im Selbststudium).
 
 Die als Study Hours bezeichnete Auswertung zählt im aktuellen Code jedes Ereignis mit Uhrzeit als eine Stunde. Sie berechnet nicht die tatsächliche Dauer aus Beginn und Ende.
 
 **Configure**
 
-Hier werden die Datumsbereiche für die Statistik und die Anzahl abgeschlossener Semester festgelegt. Diese Einstellungen sind von den Semesterterminen der Seite Settings getrennt.
+Hier werden die Datumsbereiche für die Statistik und die Anzahl abgeschlossener Semester festgelegt. Diese Einstellungen ist mit "Home" verbunden.
 
 ### 3.6 Training Info
 
@@ -484,6 +460,11 @@ Die organisatorischen Aufgaben bilden eine Planungsschätzung. Das ZIP enthält 
 | `config.py` | Konfigurationszugriff |
 | `assets/` | Bilder und Logos |
 
+#### Genereller Anwendungsfalldiagramm:
+<img width="936" height="908" alt="image" src="https://github.com/user-attachments/assets/2c6218c7-aa85-43b9-a0e7-4d6fe079bda4" />
+
+
+
 ```mermaid
 flowchart TD
     Pages["Home und Fachseiten"] --> Utils["utils.setup"]
@@ -562,6 +543,55 @@ sequenceDiagram
         end
     end
 ```
+
+#### Sequenzdiagramm zum event-Upload im Calendar
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Student
+    participant Today as Today widget
+    participant State as st.session_state
+    participant Cal as Calendar page
+    participant Data as data
+
+    Student->>Today: click event button
+    Today->>State: calendar_focus = event id
+    Today->>Cal: switch_page(CALENDAR_PAGE)
+    activate Cal
+    Cal->>State: pop calendar_focus
+    State-->>Cal: event id
+    Cal->>Data: list_events()
+    Data-->>Cal: events
+    Cal->>Cal: open day view and draft of the event
+    Cal-->>Student: show event dialog
+    deactivate Cal
+```
+
+#### Sequenzdiagramm zum event moving im Calendar
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Student
+    participant FC as streamlit-calendar
+    participant Cal as Calendar page
+    participant Host as sauvegarder_evenements
+    participant State as st.session_state
+
+    Student->>FC: drag event to a new slot
+    FC-)Cal: eventChange(event)
+    activate Cal
+    Cal->>Cal: merge changes into the events list
+    Cal->>Host: sauvegarder(list)
+    activate Host
+    Host->>State: events = converted list
+    Host-->>Cal: done
+    deactivate Host
+    Cal->>Cal: revision + 1, st.rerun()
+    Cal-->>Student: calendar redrawn
+    deactivate Cal
+```
+
 
 Dateiinhalte und Metadaten liegen in unterschiedlichen Systemen. Die zusätzliche Entfernung der Datei bei fehlgeschlagener Metadatenspeicherung vermindert verwaiste Uploads, bildet aber keine gemeinsame Datenbanktransaktion über beide Systeme.
 
