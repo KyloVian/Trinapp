@@ -460,11 +460,6 @@ Die organisatorischen Aufgaben bilden eine Planungsschätzung. Das ZIP enthält 
 | `config.py` | Konfigurationszugriff |
 | `assets/` | Bilder und Logos |
 
-#### Genereller Anwendungsfalldiagramm:
-<img width="936" height="908" alt="image" src="https://github.com/user-attachments/assets/2c6218c7-aa85-43b9-a0e7-4d6fe079bda4" />
-
-
-
 ```mermaid
 flowchart TD
     Pages["Home und Fachseiten"] --> Utils["utils.setup"]
@@ -482,6 +477,11 @@ flowchart TD
     DB --> Config["config.py"]
     Storage --> Config
 ```
+
+#### Genereller Anwendungsfalldiagramm:
+<img width="936" height="908" alt="image" src="https://github.com/user-attachments/assets/2c6218c7-aa85-43b9-a0e7-4d6fe079bda4" />
+
+
 
 #### Klassenübersicht der Dateispeicherung
 
